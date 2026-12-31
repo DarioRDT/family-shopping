@@ -7,9 +7,15 @@ service cloud.firestore {
         && request.auth.token.email_verified == true
         && exists(/databases/$(database)/documents/allowed/$(request.auth.token.email));
     }
+    // A signed-in person may read their own entry, to know whether they are the owner.
+    match /allowed/{email} {
+      allow get: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == email;
+    }
     match /lists/{document=**} {
       allow read, write: if member();
     }
-    // Everything else, including "allowed", stays closed.
+    // Everything else stays closed; nobody can write to "allowed" from the app.
   }
 }

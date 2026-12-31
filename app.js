@@ -391,6 +391,12 @@ function wire() {
   $('signOut').onclick = () => store.signOut();
 }
 
+// The log and the standing-list buttons are for the list's owner only.
+function showOwnerButtons(on) {
+  $('openLog').hidden = !on;
+  $('openFixed').hidden = !on;
+}
+
 async function start() {
   screen('loading');
   wire();
@@ -401,7 +407,9 @@ async function start() {
     return screen('error');
   }
   store.onAuth((state, email) => {
+    showOwnerButtons(false);
     if (state === 'out') return screen('out');
+    store.isOwner(email).then(showOwnerButtons);
     store.subscribe(
       (next) => { data = next; screen('app'); render(); },
       (code) => screen(code === 'permission-denied' ? 'denied' : 'error', email),

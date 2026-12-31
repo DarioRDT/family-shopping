@@ -25,6 +25,7 @@ export function demoStore() {
   const logged = (action, names) => (names.length ? [entry('הדגמה', action, names), ...lastWeek(state.log)] : state.log);
   return {
     demo: true,
+    async isOwner() { return !new URLSearchParams(location.search).has('member'); },
     watchLog(cb) { cb(lastWeek(state.log)); return () => {}; },
     onAuth(cb) { cb('in'); },
     subscribe(cb) { listener = cb; cb(state); },
@@ -86,6 +87,16 @@ export async function firebaseStore() {
 
   return {
     demo: false,
+    // The owner is whoever has owner: true on their own entry in "allowed" (set in the Firebase console).
+    async isOwner(email) {
+      try {
+        const mine = await db.getDoc(db.doc(store, 'allowed', email));
+        return mine.data()?.owner === true;
+      } catch (e) {
+        report(e);
+        return false;
+      }
+    },
     onAuth(cb) {
       auth.onAuthStateChanged(session, (user) => cb(user ? 'in' : 'out', user && user.email));
     },
