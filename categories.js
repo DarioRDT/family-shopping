@@ -48,6 +48,10 @@ export function guess(name, learned = {}) {
   if (/קפוא/.test(name)) return 'frozen';
   if (/מעדני/.test(name)) return 'deli';
   if (/(^| )(רוטב|רסק|שימורי|מיץ|אבקת מרק)( |$)/.test(name)) return 'dry';
+  // "גבינת פטה": the first word says what it is, in its joined form (ת instead of ה).
+  const head = /^(\S+)ת\s+\S/.exec(name.trim());
+  const base = head && norm(head[1] + 'ה');
+  if (base && Object.hasOwn(DICT, base) && !Object.hasOwn(DICT, norm(head[1] + 'ת'))) return DICT[base];
   const hay = ' ' + key + ' ';
   const hit = Object.keys(DICT)
     .filter((d) => hay.includes(' ' + d + ' '))
