@@ -129,12 +129,24 @@ function foreverButton(item) {
   return b;
 }
 
+const SAVE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM7 3v5h8V3M7 21v-7h10v7"/></svg>';
+
+// The name box: the star (standing list) on its right, saving the name on its left.
 function renameForm(item) {
   const input = el('input', { value: item.name, maxLength: 60, ariaLabel: 'שם המוצר' });
+  let on = data.fixed.some((n) => norm(n) === item.key);
+  const paint = () => {
+    star.className = 'star' + (on ? ' on' : '');
+    star.ariaLabel = on ? 'הסרה מהקבועים' : 'הוספה לקבועים';
+  };
+  const star = el('button', { type: 'button', textContent: '★', onclick: () => { toggleStar(item); on = !on; paint(); } });
+  paint();
+  const save = el('button', { type: 'submit', className: 'save', ariaLabel: 'שמירת השם' });
+  save.innerHTML = SAVE;
   return el('form', {
     className: 'rename',
     onsubmit: (e) => { e.preventDefault(); pending.shift(); rename(item, input.value); askCategory(); },
-  }, input, el('button', { type: 'submit', className: 'primary', textContent: 'שמור שם' }));
+  }, star, input, save);
 }
 
 function choose(cat, label) {
