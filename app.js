@@ -116,12 +116,16 @@ function removeForGood(item) {
 }
 
 // The first press only asks; the second one removes.
+const TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
 function foreverButton(item) {
-  const b = el('button', { type: 'button', className: 'choice forever', textContent: 'הסר לצמיתות', onclick: () => {
+  const b = el('button', { type: 'button', className: 'choice forever', onclick: () => {
     if (b.dataset.sure) { pending.shift(); removeForGood(item); askCategory(); return; }
     b.dataset.sure = '1';
-    b.textContent = `להסיר את ${item.name} לצמיתות? לחץ שוב`;
+    label.textContent = `להסיר את ${item.name} לצמיתות? לחץ כאן`;
   } });
+  const label = el('span', { textContent: 'הסר לצמיתות' });
+  b.insertAdjacentHTML('afterbegin', TRASH);
+  b.append(label);
   return b;
 }
 

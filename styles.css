@@ -122,3 +122,5 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 .rename { display: flex; gap: 8px; align-self: stretch; flex-shrink: 0; margin-bottom: 4px; }
 .rename input { flex: 1; min-width: 0; height: 48px; border: 1px solid #B8C6BF; border-radius: 12px; padding: 0 12px; font-size: 19px; font-weight: 700; text-align: right; }
 #choices .forever { background: #fff; color: #A6342A; border: 1px solid #A6342A; flex-shrink: 0; margin-top: 8px; }
+#choices .forever { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.forever svg { width: 22px; height: 22px; flex-shrink: 0; fill: none; stroke: #D12F23; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
