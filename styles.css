@@ -119,3 +119,5 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 #suggest { display: flex; flex-wrap: wrap; gap: 6px; }
 #suggest button { min-height: 40px; padding: 0 14px; border: 1px solid #0B6B4C; border-radius: 20px; background: #fff; font-size: 18px; font-weight: 600; }
 .logRow .when { white-space: pre; }
+.rename { display: flex; gap: 8px; align-self: stretch; flex-shrink: 0; margin-bottom: 4px; }
+.rename input { flex: 1; min-width: 0; height: 48px; border: 1px solid #B8C6BF; border-radius: 12px; padding: 0 12px; font-size: 19px; font-weight: 700; text-align: right; }

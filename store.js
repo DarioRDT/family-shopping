@@ -38,6 +38,7 @@ export function demoStore() {
     },
     setFixed(fixed) { commit({ ...state, fixed }); },
     remember(names) { commit({ ...state, names: [...new Set([...(state.names || []), ...names])] }); },
+    forget(name) { commit({ ...state, names: (state.names || []).filter((n) => n !== name) }); },
     learn(key, cat) { commit({ ...state, learned: { ...state.learned, [key]: cat } }); },
     async listen() { throw new Error('demo'); },
     signIn() {},
@@ -131,6 +132,7 @@ export async function firebaseStore() {
     },
     setFixed(fixed) { db.setDoc(root, { fixed }, { merge: true }).catch(report); },
     remember(names) { db.setDoc(root, { names: db.arrayUnion(...names) }, { merge: true }).catch(report); },
+    forget(name) { db.setDoc(root, { names: db.arrayRemove(name) }, { merge: true }).catch(report); },
     learn(key, cat) { db.setDoc(root, { learned: { [key]: cat } }, { merge: true }).catch(report); },
     async listen(blob, prompt) {
       const { askGemini } = await import('./voice.js');

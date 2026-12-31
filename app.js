@@ -86,8 +86,32 @@ function askCategory() {
       cancel);
     return;
   }
-  $('askTitle').textContent = `לאן לשייך את "${next.name}"?`;
-  $('choices').replaceChildren(...CATS.map(([id, icon, label]) => button(`${icon} ${label}`, () => choose(id, label))), cancel);
+  $('askTitle').textContent = next.item ? 'שינוי שם או קטגוריה' : `לאן לשייך את "${next.name}"?`;
+  const top = next.item ? [renameForm(next.item)] : [];
+  $('choices').replaceChildren(...top, ...CATS.map(([id, icon, label]) => button(`${icon} ${label}`, () => choose(id, label))), cancel);
+}
+
+// Changes the name of a listed product. Its category, place and star stay.
+function rename(item, typed) {
+  const name = typed.trim().slice(0, 60);
+  if (!name || name === item.name) return;
+  const key = norm(name);
+  if (!key) return;
+  if (key !== item.key && find(name)) return toast(`${name} כבר ברשימה`);
+  justAdded = new Set();
+  if (key !== item.key) store.deleteItems([item.key]);
+  store.putItems([{ ...item, key, name }]);
+  if (data.fixed.some((n) => norm(n) === item.key)) store.setFixed(data.fixed.map((n) => (norm(n) === item.key ? name : n)));
+  store.forget(item.name); // so a misspelling is not offered again
+  toast(`השם שונה ל${name}`);
+}
+
+function renameForm(item) {
+  const input = el('input', { value: item.name, maxLength: 60, ariaLabel: 'שם המוצר' });
+  return el('form', {
+    className: 'rename',
+    onsubmit: (e) => { e.preventDefault(); pending.shift(); rename(item, input.value); askCategory(); },
+  }, input, el('button', { type: 'submit', className: 'primary', textContent: 'שמור שם' }));
 }
 
 function choose(cat, label) {
