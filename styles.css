@@ -111,3 +111,6 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 .logRow { display: flex; align-items: baseline; gap: 8px; }
 .logRow .what { flex: 1; min-width: 0; }
 .logRow small { flex-shrink: 0; white-space: nowrap; }
+#openLog { white-space: nowrap; padding: 0 10px; font-size: 15px; }
+.title h1 { white-space: nowrap; }
+#count { white-space: nowrap; }
