@@ -14,6 +14,7 @@ let store;
 let data = { items: [], fixed: [], learned: {} };
 let mode = 'fill';
 let undoAction = null;
+let justAdded = new Set(); // bold until the next add or remove, or until the app is left
 let pending = []; // products waiting for the user to choose a category
 let off = new Set(); // standing-list products unticked in the open sheet
 let recorder = null;
@@ -45,6 +46,7 @@ function addNames(names, removed = [], removedLabel = 'הורד', missing = []) 
     if (cat) added.push({ key, name, cat, at: Date.now() });
     else pending.push({ name, meant: suggest(name, data.fixed) });
   }
+  justAdded = new Set(added.map((i) => i.key));
   if (removed.length) store.deleteItems(removed.map((i) => i.key));
   if (added.length) store.putItems(added);
   const list = (items) => items.map((i) => i.name).join(', ');
@@ -54,6 +56,7 @@ function addNames(names, removed = [], removedLabel = 'הורד', missing = []) 
   if (had.length && !added.length) parts.push('כבר ברשימה: ' + had.join(', '));
   if (missing.length) parts.push('לא ברשימה: ' + missing.join(', '));
   const undo = added.length || removed.length ? () => {
+    justAdded = new Set();
     if (added.length) store.deleteItems(added.map((i) => i.key));
     if (removed.length) store.putItems(removed);
   } : null;
@@ -63,6 +66,7 @@ function addNames(names, removed = [], removedLabel = 'הורד', missing = []) 
 
 function removeItems(items, message) {
   if (!items.length) return;
+  justAdded = new Set();
   store.deleteItems(items.map((i) => i.key));
   toast(message, () => store.putItems(items));
 }
@@ -89,6 +93,7 @@ function askCategory() {
 function choose(cat, label) {
   const { name, item } = pending.shift();
   store.learn(norm(name), cat);
+  if (!item) justAdded.add(norm(name));
   store.putItems([item ? { ...item, cat } : { key: norm(name), name, cat, at: Date.now() }]);
   toast(`${name} ← ${label}`);
   askCategory();
@@ -100,10 +105,8 @@ function toggleStar(item) {
   toast(item.name + (starred ? ' הוסר מהקבועים' : ' נוסף לקבועים'));
 }
 
-const NEW_FOR = 60 * 60 * 1000; // a product is shown in bold for one hour after it is added
-
 function row(item) {
-  const isNew = Date.now() - item.at < NEW_FOR ? ' new' : '';
+  const isNew = justAdded.has(item.key) ? ' new' : '';
   if (mode === 'shop') {
     return el('div', { className: 'row shop' + isNew },
       el('button', { type: 'button', className: 'buy', onclick: () => removeItems([item], item.name + ' בעגלה') },
@@ -225,11 +228,12 @@ async function finishRecording() {
 let stopLog = () => {};
 
 function renderLog(entries) {
-  const when = (at) => new Date(at).toLocaleString('he-IL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const when = (at) => new Date(at).toLocaleString('he-IL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   $('logRows').replaceChildren(...entries.map((e) =>
     el('div', { className: 'logRow ' + e.action },
-      el('small', { textContent: `${e.who} · ${when(e.at)}` }),
-      el('div', { textContent: (e.action === 'add' ? '➕ הוסיף: ' : '➖ הוריד: ') + e.names.join(', ') }))));
+      el('div', { className: 'what', textContent: (e.action === 'add' ? '➕ הוסיף: ' : '➖ הוריד: ') + e.names.join(', ') }),
+      el('small', { textContent: e.who }),
+      el('small', { className: 'when', textContent: when(e.at) }))));
   if (!entries.length) $('logRows').replaceChildren(el('p', { className: 'empty', textContent: 'עדיין אין רישומים' }));
 }
 
@@ -270,7 +274,11 @@ function wire() {
   document.querySelectorAll('.mic').forEach((b) => { b.onclick = mic; });
   $('listenStop').onclick = finishRecording;
   $('openLog').onclick = openLog;
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('app').hidden) render(); });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    justAdded = new Set();
+    if (!$('app').hidden) render();
+  });
   $('closeLog').onclick = closeLog;
   $('listenCancel').onclick = cancelRecording;
   $('openFixed').onclick = () => { off = new Set(); toast(''); $('fixedSheet').hidden = false; renderFixed(); };
