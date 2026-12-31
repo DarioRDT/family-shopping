@@ -100,14 +100,17 @@ function toggleStar(item) {
   toast(item.name + (starred ? ' הוסר מהקבועים' : ' נוסף לקבועים'));
 }
 
+const NEW_FOR = 60 * 60 * 1000; // a product is shown in bold for one hour after it is added
+
 function row(item) {
+  const isNew = Date.now() - item.at < NEW_FOR ? ' new' : '';
   if (mode === 'shop') {
-    return el('div', { className: 'row shop' },
+    return el('div', { className: 'row shop' + isNew },
       el('button', { type: 'button', className: 'buy', onclick: () => removeItems([item], item.name + ' בעגלה') },
         el('span', { className: 'circle' }), el('span', { textContent: item.name })));
   }
   const starred = data.fixed.some((n) => norm(n) === item.key);
-  return el('div', { className: 'row' },
+  return el('div', { className: 'row' + isNew },
     el('button', { type: 'button', className: 'star' + (starred ? ' on' : ''), textContent: '★', ariaLabel: starred ? 'הסרה מהקבועים' : 'הוספה לקבועים', onclick: () => toggleStar(item) }),
     el('button', { type: 'button', className: 'name', textContent: item.name, onclick: () => { pending.unshift({ name: item.name, item }); askCategory(); } }),
     el('button', { type: 'button', className: 'x', textContent: '✕', ariaLabel: 'מחיקה', onclick: () => removeItems([item], item.name + ' נמחק') }));
@@ -267,6 +270,7 @@ function wire() {
   document.querySelectorAll('.mic').forEach((b) => { b.onclick = mic; });
   $('listenStop').onclick = finishRecording;
   $('openLog').onclick = openLog;
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('app').hidden) render(); });
   $('closeLog').onclick = closeLog;
   $('listenCancel').onclick = cancelRecording;
   $('openFixed').onclick = () => { off = new Set(); toast(''); $('fixedSheet').hidden = false; renderFixed(); };
