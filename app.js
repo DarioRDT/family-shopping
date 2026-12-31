@@ -391,10 +391,11 @@ function wire() {
   $('signOut').onclick = () => store.signOut();
 }
 
-// The log and the standing-list buttons are for the list's owner only.
+// The log and the standing-list buttons and the stars are for the list's owner only.
 function showOwnerButtons(on) {
   $('openLog').hidden = !on;
   $('openFixed').hidden = !on;
+  $('app').classList.toggle('owner', on); // the stars too, see styles.css
 }
 
 async function start() {

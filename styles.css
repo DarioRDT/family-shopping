@@ -132,3 +132,4 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 .choice.on { background: #0D6B4F; color: #fff; font-weight: 800; }
 /* without the shopping bar the message sits at the very bottom */
 #finish[hidden] ~ #toast { bottom: calc(6px + env(safe-area-inset-bottom)); }
+#app:not(.owner) .star { display: none; }
