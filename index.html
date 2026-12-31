@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0B6B4C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>רשימת קניות</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="gate">
+  <h1>רשימת קניות</h1>
+  <p id="gateText"></p>
+  <button type="button" id="signIn" class="primary" hidden>כניסה עם Google</button>
+  <button type="button" id="signOut" class="primary" hidden>כניסה עם חשבון אחר</button>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <div class="title"><h1>רשימת קניות</h1><div id="count"></div></div>
+    <div class="tabs">
+      <button type="button" id="fillTab">מילוי</button>
+      <button type="button" id="shopTab">קניות</button>
+    </div>
+  </header>
+
+  <div id="addArea">
+    <form id="addForm" autocomplete="off">
+      <input id="text" aria-label="שם מוצר" placeholder="מה להוסיף?" enterkeyhint="done">
+      <button type="submit" class="primary">הוסף</button>
+      <button type="button" class="mic" aria-label="הוספה בקול"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    </form>
+    <button type="button" id="openFixed">★ הוסף מהרשימה הקבועה</button>
+  </div>
+
+  <main id="list"></main>
+
+  <div id="finish" hidden>
+    <button type="button" class="mic" aria-label="סימון בקול"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button type="button" class="done">סיום קניות</button>
+  </div>
+
+  <div id="toast" role="status" hidden>
+    <div id="toastText"></div>
+    <button type="button" id="undo">בטל</button>
+  </div>
+
+  <div id="fixedSheet" class="shade" hidden>
+    <div class="sheet">
+      <h2>רשימה קבועה</h2>
+      <div id="fixedHint"></div>
+      <div id="fixedRows"></div>
+      <div class="actions">
+        <button type="button" id="addFixed" class="primary"></button>
+        <button type="button" id="closeFixed">סגור</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="askSheet" class="shade" hidden>
+    <div class="sheet">
+      <h2 id="askTitle"></h2>
+      <div id="choices"></div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
