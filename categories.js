@@ -23,6 +23,24 @@ export const norm = (name) =>
 const DICT = {};
 CATS.forEach((c) => c[3].split(',').forEach((n) => { DICT[norm(n)] = c[0]; }));
 
+// True when the keys differ by one typing mistake: a missing, extra, wrong or swapped letter.
+function oneSlip(a, b) {
+  if (a === b || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (a.length > b.length) return a.slice(i + 1) === b.slice(i);
+  if (a.length < b.length) return a.slice(i) === b.slice(i + 1);
+  return a.slice(i + 1) === b.slice(i + 1)
+    || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+}
+
+// The known product the user probably meant, or null.
+export function suggest(name, extra = []) {
+  const key = norm(name);
+  if (key.length < 3) return null;
+  return CATALOG.concat(extra).find((n) => oneSlip(key, norm(n))) || null;
+}
+
 export function guess(name, learned = {}) {
   const key = norm(name);
   if (Object.hasOwn(learned, key)) return learned[key];

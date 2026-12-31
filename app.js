@@ -1,4 +1,4 @@
-import { CATS, CATALOG, norm, guess } from './categories.js';
+import { CATS, CATALOG, norm, guess, suggest } from './categories.js';
 import { demoStore, firebaseStore } from './store.js';
 import { startRecording, buildPrompt } from './voice.js';
 
@@ -42,7 +42,7 @@ function addNames(names) {
     if (find(name)) { had.push(name); continue; }
     const cat = guess(name, data.learned);
     if (cat) added.push({ key, name, cat, at: Date.now() });
-    else pending.push({ name });
+    else pending.push({ name, meant: suggest(name, data.fixed) });
   }
   if (added.length) {
     store.putItems(added);
@@ -63,9 +63,19 @@ function askCategory() {
   const next = pending[0];
   $('askSheet').hidden = !next;
   if (!next) return;
+  const button = (textContent, onclick, extra = '') =>
+    el('button', { type: 'button', className: 'choice' + extra, textContent, onclick });
+  const cancel = button('ביטול', () => { pending.shift(); askCategory(); }, ' cancel');
+  if (next.meant) {
+    $('askTitle').textContent = `כתבת "${next.name}". התכוונת ל"${next.meant}"?`;
+    $('choices').replaceChildren(
+      button(`כן, ${next.meant}`, () => { pending.shift(); addNames([next.meant]); }),
+      button('לא, זה מוצר אחר', () => { next.meant = null; askCategory(); }),
+      cancel);
+    return;
+  }
   $('askTitle').textContent = `לאן לשייך את "${next.name}"?`;
-  $('choices').replaceChildren(...CATS.map(([id, icon, label]) =>
-    el('button', { type: 'button', className: 'choice', textContent: `${icon} ${label}`, onclick: () => choose(id, label) })));
+  $('choices').replaceChildren(...CATS.map(([id, icon, label]) => button(`${icon} ${label}`, () => choose(id, label))), cancel);
 }
 
 function choose(cat, label) {
