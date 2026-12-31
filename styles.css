@@ -118,3 +118,4 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 .tabs svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 #suggest { display: flex; flex-wrap: wrap; gap: 6px; }
 #suggest button { min-height: 40px; padding: 0 14px; border: 1px solid #0B6B4C; border-radius: 20px; background: #fff; font-size: 18px; font-weight: 600; }
+.logRow .when { white-space: pre; }

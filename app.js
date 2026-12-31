@@ -228,12 +228,14 @@ async function finishRecording() {
 let stopLog = () => {};
 
 function renderLog(entries) {
-  const when = (at) => new Date(at).toLocaleString('he-IL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const two = (n) => String(n).padStart(2, '0');
+  // Shown left to right: the date on the far left, the time after it.
+  const when = (at) => { const d = new Date(at); return `${two(d.getDate())}.${two(d.getMonth() + 1)}  ${two(d.getHours())}:${two(d.getMinutes())}`; };
   $('logRows').replaceChildren(...entries.map((e) =>
     el('div', { className: 'logRow ' + e.action },
       el('div', { className: 'what', textContent: (e.action === 'add' ? '➕ ' : '➖ ') + e.names.join(', ') }),
       el('small', { textContent: e.who }),
-      el('small', { className: 'when', textContent: when(e.at) }))));
+      el('small', { className: 'when', dir: 'ltr', textContent: when(e.at) }))));
   if (!entries.length) $('logRows').replaceChildren(el('p', { className: 'empty', textContent: 'עדיין אין רישומים' }));
 }
 
