@@ -117,11 +117,11 @@ function removeForGood(item) {
 
 // The first press only asks; the second one removes.
 function foreverButton(item) {
-  const b = button('הסר לצמיתות', () => {
+  const b = el('button', { type: 'button', className: 'choice forever', textContent: 'הסר לצמיתות', onclick: () => {
     if (b.dataset.sure) { pending.shift(); removeForGood(item); askCategory(); return; }
     b.dataset.sure = '1';
     b.textContent = `להסיר את ${item.name} לצמיתות? לחץ שוב`;
-  }, ' forever');
+  } });
   return b;
 }
 
