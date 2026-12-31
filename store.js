@@ -4,6 +4,14 @@ import { firebaseConfig, recaptchaSiteKey } from './firebase-config.js';
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/';
 const empty = () => ({ items: [], fixed: [], learned: {} });
 
+// One log line: who did what, and when. Changing the category of a listed product is not logged.
+const entry = (who, action, names) => ({ at: Date.now(), who, action, names });
+const fresh = (list, items) => items.filter((i) => !list.some((x) => x.key === i.key)).map((i) => i.name);
+const gone = (list, keys) => list.filter((i) => keys.includes(i.key)).map((i) => i.name);
+
+const WEEK = 7 * 24 * 60 * 60 * 1000; // the log keeps one week
+const lastWeek = (log) => (log || []).filter((e) => e.at >= Date.now() - WEEK);
+
 export function demoStore() {
   const KEY = 'family-shopping-demo';
   let state = { ...empty(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };
@@ -13,15 +21,21 @@ export function demoStore() {
     localStorage.setItem(KEY, JSON.stringify(state));
     listener(state);
   };
+  const logged = (action, names) => (names.length ? [entry('הדגמה', action, names), ...lastWeek(state.log)] : state.log);
   return {
     demo: true,
+    watchLog(cb) { cb(lastWeek(state.log)); return () => {}; },
     onAuth(cb) { cb('in'); },
     subscribe(cb) { listener = cb; cb(state); },
     putItems(items) {
       const keys = new Set(items.map((i) => i.key));
-      commit({ ...state, items: state.items.filter((i) => !keys.has(i.key)).concat(items) });
+      const log = logged('add', fresh(state.items, items));
+      commit({ ...state, log, items: state.items.filter((i) => !keys.has(i.key)).concat(items) });
     },
-    deleteItems(keys) { commit({ ...state, items: state.items.filter((i) => !keys.includes(i.key)) }); },
+    deleteItems(keys) {
+      const log = logged('remove', gone(state.items, keys));
+      commit({ ...state, log, items: state.items.filter((i) => !keys.includes(i.key)) });
+    },
     setFixed(fixed) { commit({ ...state, fixed }); },
     learn(key, cat) { commit({ ...state, learned: { ...state.learned, [key]: cat } }); },
     async listen() { throw new Error('demo'); },
@@ -50,6 +64,21 @@ export async function firebaseStore() {
   const itemRef = (key) => db.doc(store, 'lists', 'main', 'items', key);
   const report = (e) => console.error(e);
   let stop = [];
+  let shown = []; // the items now on the list, to know what really changed
+  const writeLog = (action, names) => {
+    if (!names.length) return;
+    const user = session.currentUser;
+    const who = user.displayName || user.email.split('@')[0];
+    db.setDoc(db.doc(db.collection(root, 'log')), entry(who, action, names)).catch(report);
+  };
+
+  // Erases log lines older than a week. The products on the list are never touched here.
+  const pruneLog = () => db.getDocs(db.query(db.collection(root, 'log'), db.where('at', '<', Date.now() - WEEK), db.limit(400)))
+    .then((old) => {
+      const batch = db.writeBatch(store);
+      old.forEach((d) => batch.delete(d.ref));
+      return batch.commit();
+    }).catch(report);
 
   return {
     demo: false,
@@ -61,11 +90,13 @@ export async function firebaseStore() {
       stop.forEach((f) => f());
       const state = empty();
       let gotItems = false;
+      pruneLog();
       const failed = (e) => onError(e.code);
       stop = [
         db.onSnapshot(db.collection(root, 'items'), (snap) => {
           state.items = snap.docs.map((d) => ({ key: d.id, ...d.data() }));
           gotItems = true;
+          shown = state.items;
           cb(state);
         }, failed),
         db.onSnapshot(root, (snap) => {
@@ -77,12 +108,21 @@ export async function firebaseStore() {
       ];
     },
     // Writes are not awaited: the local cache updates the screen at once, also without reception.
+    // The last week of the log, updated live until the returned function is called.
+    watchLog(cb, onError) {
+      const log = db.collection(root, 'log');
+      const since = Date.now() - WEEK;
+      const newest = db.query(log, db.where('at', '>=', since), db.orderBy('at', 'desc'));
+      return db.onSnapshot(newest, (snap) => cb(snap.docs.map((d) => d.data())), onError);
+    },
     putItems(items) {
+      writeLog('add', fresh(shown, items));
       const batch = db.writeBatch(store);
       items.forEach(({ key, ...data }) => batch.set(itemRef(key), data));
       batch.commit().catch(report);
     },
     deleteItems(keys) {
+      writeLog('remove', gone(shown, keys));
       const batch = db.writeBatch(store);
       keys.forEach((key) => batch.delete(itemRef(key)));
       batch.commit().catch(report);

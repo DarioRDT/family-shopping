@@ -90,3 +90,10 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 .row.shop { padding: 2px 6px; }
 .buy { min-width: 0; gap: 8px; padding: 4px 2px; font-weight: 800; font-size: 20px; line-height: 1.15; overflow-wrap: anywhere; }
 .circle { width: 24px; height: 24px; }
+
+#list h2 { text-align: center; }
+.side { display: flex; align-items: center; gap: 10px; }
+#openLog { min-height: 36px; padding: 0 14px; border: 1px solid #fff; border-radius: 10px; background: transparent; color: #fff; font-size: 16px; font-weight: 700; }
+#logRows { overflow: auto; min-height: 0; display: flex; flex-direction: column; }
+.logRow { flex-shrink: 0; border-bottom: 1px solid #E3E9E6; padding: 7px 0; font-size: 17px; font-weight: 600; }
+.logRow small { font-size: 14px; font-weight: 400; color: #56685F; }

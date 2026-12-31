@@ -24,9 +24,9 @@
 
 <div id="app" hidden>
   <header>
-    <div class="title"><h1>רשימת קניות</h1><div id="count"></div></div>
+    <div class="title"><h1>רשימת קניות</h1><div class="side"><div id="count"></div><button type="button" id="openLog">יומן</button></div></div>
     <div class="tabs">
-      <button type="button" id="fillTab">מילוי</button>
+      <button type="button" id="fillTab">הוספה</button>
       <button type="button" id="shopTab">קניות</button>
     </div>
   </header>
@@ -59,6 +59,14 @@
       <p id="listenHint"></p>
       <button type="button" id="listenStop">■ עצור</button>
       <button type="button" id="listenCancel">ביטול</button>
+    </div>
+  </div>
+
+  <div id="logSheet" class="shade" hidden>
+    <div class="sheet">
+      <h2>מי הוסיף ומי הוריד (שבוע אחרון)</h2>
+      <div id="logRows"></div>
+      <button type="button" id="closeLog" class="primary">סגור</button>
     </div>
   </div>
 

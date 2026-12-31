@@ -219,6 +219,29 @@ async function finishRecording() {
   }
 }
 
+let stopLog = () => {};
+
+function renderLog(entries) {
+  const when = (at) => new Date(at).toLocaleString('he-IL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  $('logRows').replaceChildren(...entries.map((e) =>
+    el('div', { className: 'logRow ' + e.action },
+      el('small', { textContent: `${e.who} · ${when(e.at)}` }),
+      el('div', { textContent: (e.action === 'add' ? '➕ הוסיף: ' : '➖ הוריד: ') + e.names.join(', ') }))));
+  if (!entries.length) $('logRows').replaceChildren(el('p', { className: 'empty', textContent: 'עדיין אין רישומים' }));
+}
+
+function openLog() {
+  toast('');
+  $('logSheet').hidden = false;
+  $('logRows').replaceChildren(el('p', { className: 'empty', textContent: 'טוען...' }));
+  stopLog = store.watchLog(renderLog, () => $('logRows').replaceChildren(el('p', { textContent: 'אין כרגע גישה ליומן' })));
+}
+
+function closeLog() {
+  stopLog();
+  $('logSheet').hidden = true;
+}
+
 function screen(name, email) {
   $('app').hidden = name !== 'app';
   $('gate').hidden = name === 'app';
@@ -243,6 +266,8 @@ function wire() {
   };
   document.querySelectorAll('.mic').forEach((b) => { b.onclick = mic; });
   $('listenStop').onclick = finishRecording;
+  $('openLog').onclick = openLog;
+  $('closeLog').onclick = closeLog;
   $('listenCancel').onclick = cancelRecording;
   $('openFixed').onclick = () => { off = new Set(); toast(''); $('fixedSheet').hidden = false; renderFixed(); };
   $('closeFixed').onclick = () => { $('fixedSheet').hidden = true; };
