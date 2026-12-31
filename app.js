@@ -44,7 +44,7 @@ function addNames(names, removed = [], removedLabel = 'הורד', missing = []) 
     if (find(name)) { had.push(name); continue; }
     const cat = guess(name, data.learned);
     if (cat) added.push({ key, name, cat, at: Date.now() });
-    else pending.push({ name, meant: suggest(name, data.fixed) });
+    else pending.push({ name, meant: suggest(name, data.fixed.concat(data.names || [])) });
   }
   justAdded = new Set(added.map((i) => i.key));
   if (removed.length) store.deleteItems(removed.map((i) => i.key));
@@ -205,7 +205,7 @@ async function finishRecording() {
   const heardIn = mode;
   try {
     const blob = await current.stop();
-    const known = [...new Set(CATALOG.concat(data.fixed, data.items.map((i) => i.name)))];
+    const known = [...new Set(CATALOG.concat(data.fixed, data.names || [], data.items.map((i) => i.name)))];
     const heard = await store.listen(blob, buildPrompt(heardIn, known, data.items.map((i) => i.name)));
     showListening();
     // Only products that are really on the list can be removed.
@@ -256,7 +256,7 @@ function showSuggestions() {
   const parts = $('text').value.split(',');
   const typed = parts.pop().trim();
   const before = parts.map((n) => n.trim()).filter(Boolean);
-  const all = [...new Set(CATALOG.concat(data.fixed))].filter((n) => !find(n));
+  const all = [...new Set(CATALOG.concat(data.fixed, data.names || []))].filter((n) => !find(n));
   const starts = typed ? all.filter((n) => n.startsWith(typed)) : [];
   const word = typed ? all.filter((n) => !starts.includes(n) && n.includes(' ' + typed)) : [];
   const found = starts.concat(word).slice(0, 8);
@@ -271,6 +271,13 @@ function showSuggestions() {
       addNames(before.concat(name));
     },
   })));
+}
+
+// New products (not in the original list) are kept, so typing completes them too.
+function rememberNew() {
+  const known = new Set(CATALOG.concat(data.names || []).map(norm));
+  const unknown = data.items.map((i) => i.name).filter((n) => !known.has(norm(n)));
+  if (unknown.length) store.remember(unknown);
 }
 
 function screen(name, email) {
@@ -332,7 +339,7 @@ async function start() {
   store.onAuth((state, email) => {
     if (state === 'out') return screen('out');
     store.subscribe(
-      (next) => { data = next; screen('app'); render(); },
+      (next) => { data = next; screen('app'); render(); rememberNew(); },
       (code) => screen(code === 'permission-denied' ? 'denied' : 'error', email),
     );
   });
