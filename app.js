@@ -208,20 +208,20 @@ function render() {
 const chosenFixed = () => data.fixed.filter((n) => !find(n) && !off.has(n));
 
 function renderFixed() {
-  $('fixedRows').replaceChildren(...data.fixed.map((name) => {
-    const have = Boolean(find(name));
-    const on = !have && !off.has(name);
+  // Only what is not on the list yet, in alphabetical order.
+  const missing = data.fixed.filter((n) => !find(n)).sort((a, b) => a.localeCompare(b, 'he'));
+  $('fixedRows').replaceChildren(...missing.map((name) => {
+    const on = !off.has(name);
     return el('button', {
-      type: 'button', className: 'fixedRow', disabled: have,
+      type: 'button', className: 'fixedRow',
       onclick: () => { if (off.has(name)) off.delete(name); else off.add(name); renderFixed(); },
     },
-    el('span', { className: 'box' + (have ? ' have' : on ? ' on' : ''), textContent: on || have ? '✓' : '' }),
-    el('span', { className: 'label', textContent: name }),
-    el('small', { textContent: have ? 'כבר ברשימה' : '' }));
+    el('span', { className: 'box' + (on ? ' on' : ''), textContent: on ? '✓' : '' }),
+    el('span', { className: 'label', textContent: name }));
   }));
-  $('fixedHint').textContent = data.fixed.length
-    ? 'תוריד את הסימון ממה שכבר יש בבית'
-    : 'הרשימה הקבועה ריקה. לחיצה על ★ ליד מוצר מוסיפה אותו אליה.';
+  $('fixedHint').textContent = !data.fixed.length
+    ? 'הרשימה הקבועה ריקה. לחיצה על ★ ליד מוצר מוסיפה אותו אליה.'
+    : missing.length ? 'תוריד את הסימון ממה שכבר יש בבית' : 'כל המוצרים הקבועים כבר ברשימה';
   $('addFixed').textContent = `הוסף ${chosenFixed().length} מוצרים`;
   $('addFixed').disabled = !chosenFixed().length;
 }

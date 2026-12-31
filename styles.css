@@ -59,7 +59,6 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 .fixedRow small { font-size: 14px; color: #56685F; }
 .box { width: 26px; height: 26px; border-radius: 7px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; border: 2px solid #0B6B4C; background: #fff; }
 .box.on { background: #0B6B4C; }
-.box.have { background: #AAB6B0; border-color: #AAB6B0; }
 .actions { display: flex; gap: 8px; }
 .actions .primary { flex: 1; }
 #closeFixed { height: 48px; padding: 0 18px; border: 1px solid #B8C6BF; border-radius: 12px; background: #fff; font-size: 17px; }
