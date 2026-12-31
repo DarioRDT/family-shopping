@@ -1,4 +1,4 @@
-import { CATS, CATALOG, norm, guess, suggest } from './categories.js';
+import { CATS, norm, guess, suggest } from './categories.js';
 import { demoStore, firebaseStore } from './store.js';
 import { startRecording, buildPrompt } from './voice.js';
 
@@ -11,7 +11,7 @@ const el = (tag, props = {}, ...children) => {
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 
 let store;
-let data = { items: [], fixed: [], learned: {} };
+let data = { items: [], fixed: [], catalog: {} };
 let mode = 'fill';
 let undoAction = null;
 let justAdded = new Set(); // bold until the next add or remove, or until the app is left
@@ -33,24 +33,27 @@ function toast(message, undo) {
 const find = (name) => data.items.find((i) => i.key === norm(name));
 
 // Adds and/or removes in one go, with a single message and a single undo.
+// The names on the family's product list, in alphabetical order.
+const productNames = () => Object.values(data.catalog).map((p) => p.name).sort((a, b) => a.localeCompare(b, 'he'));
+
 function addNames(names, removed = [], removedLabel = 'הורד', missing = []) {
   const added = [];
   const had = [];
   const seen = new Set(removed.map((i) => i.key));
-  const known = new Set(CATALOG.concat(data.fixed, data.names || []).map(norm));
+  const known = new Set(Object.keys(data.catalog));
   const review = [];
   for (const name of names) {
     const key = norm(name);
     if (!key || seen.has(key)) continue;
     seen.add(key);
     if (find(name)) { had.push(name); continue; }
-    const cat = guess(name, data.learned);
+    const cat = guess(name, data.catalog);
     if (cat) {
       const item = { key, name, cat, at: Date.now() };
       added.push(item);
       if (!known.has(key)) review.push({ name, item, isNew: true });
     }
-    else pending.push({ name, meant: suggest(name, data.fixed.concat(data.names || [])) });
+    else pending.push({ name, meant: suggest(name, productNames()) });
   }
   pending.push(...review);
   justAdded = new Set(added.map((i) => i.key));
@@ -65,6 +68,7 @@ function addNames(names, removed = [], removedLabel = 'הורד', missing = []) 
   const undo = added.length || removed.length ? () => {
     justAdded = new Set();
     if (added.length) store.deleteItems(added.map((i) => i.key));
+    review.forEach((r) => store.dropProduct(r.item.key)); // a new product that was taken back
     if (removed.length) store.putItems(removed);
     for (let i = pending.length - 1; i >= 0; i--) if (review.includes(pending[i])) pending.splice(i, 1);
     askCategory();
@@ -111,16 +115,16 @@ function rename(item, typed) {
   if (key !== item.key) store.deleteItems([item.key]);
   store.putItems([{ ...item, key, name }]);
   if (data.fixed.some((n) => norm(n) === item.key)) store.setFixed(data.fixed.map((n) => (norm(n) === item.key ? name : n)));
-  store.forget(item.name); // so a misspelling is not offered again
+  if (key !== item.key) store.dropProduct(item.key); // the old name leaves the product list
   toast(`השם שונה ל${name}`);
 }
 
-// Off the list, off the standing list, and never offered by completion again (until added again by hand).
+// Off the shopping list, off the standing list and off the product list.
 function removeForGood(item) {
   justAdded = new Set();
   store.deleteItems([item.key]);
   if (data.fixed.some((n) => norm(n) === item.key)) store.setFixed(data.fixed.filter((n) => norm(n) !== item.key));
-  store.hide(item.name);
+  store.dropProduct(item.key);
   toast(`${item.name} הוסר לצמיתות`);
 }
 
@@ -160,7 +164,6 @@ function renameForm(item) {
 
 function choose(cat, label) {
   const { name, item } = pending.shift();
-  store.learn(norm(name), cat);
   if (!item) justAdded.add(norm(name));
   store.putItems([item ? { ...item, cat } : { key: norm(name), name, cat, at: Date.now() }]);
   toast(`${name} ← ${label}`);
@@ -273,7 +276,7 @@ async function finishRecording() {
   const heardIn = mode;
   try {
     const blob = await current.stop();
-    const known = [...new Set(CATALOG.concat(data.fixed, data.names || [], data.items.map((i) => i.name)))];
+    const known = [...new Set(productNames().concat(data.items.map((i) => i.name)))];
     const heard = await store.listen(blob, buildPrompt(heardIn, known, data.items.map((i) => i.name)));
     showListening();
     // Only products that are really on the list can be removed.
@@ -324,7 +327,7 @@ function showSuggestions() {
   const parts = $('text').value.split(',');
   const typed = parts.pop().trim();
   const before = parts.map((n) => n.trim()).filter(Boolean);
-  const all = [...new Set(CATALOG.concat(data.fixed, data.names || []))].filter((n) => !find(n) && !(data.hidden || []).includes(n));
+  const all = productNames().filter((n) => !find(n));
   const starts = typed ? all.filter((n) => n.startsWith(typed)) : [];
   const word = typed ? all.filter((n) => !starts.includes(n) && n.includes(' ' + typed)) : [];
   const found = starts.concat(word).slice(0, 8);
@@ -339,13 +342,6 @@ function showSuggestions() {
       addNames(before.concat(name));
     },
   })));
-}
-
-// New products (not in the original list) are kept, so typing completes them too.
-function rememberNew() {
-  const known = new Set(CATALOG.concat(data.names || []).map(norm));
-  const unknown = data.items.map((i) => i.name).filter((n) => !known.has(norm(n)));
-  if (unknown.length) store.remember(unknown);
 }
 
 function screen(name, email) {
@@ -407,7 +403,7 @@ async function start() {
   store.onAuth((state, email) => {
     if (state === 'out') return screen('out');
     store.subscribe(
-      (next) => { data = next; screen('app'); render(); rememberNew(); },
+      (next) => { data = next; screen('app'); render(); },
       (code) => screen(code === 'permission-denied' ? 'denied' : 'error', email),
     );
   });

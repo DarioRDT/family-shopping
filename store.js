@@ -2,7 +2,8 @@
 import { firebaseConfig, recaptchaSiteKey } from './firebase-config.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/';
-const empty = () => ({ items: [], fixed: [], learned: {} });
+const empty = () => ({ items: [], fixed: [], catalog: {} });
+const products = (items) => Object.fromEntries(items.map((i) => [i.key, { name: i.name, cat: i.cat }]));
 
 // One log line: who did what, and when. Changing the category of a listed product is not logged.
 const entry = (who, action, names) => ({ at: Date.now(), who, action, names });
@@ -27,24 +28,20 @@ export function demoStore() {
     watchLog(cb) { cb(lastWeek(state.log)); return () => {}; },
     onAuth(cb) { cb('in'); },
     subscribe(cb) { listener = cb; cb(state); },
-    hide(name) {
-      commit({ ...state, hidden: [...new Set([...(state.hidden || []), name])], names: (state.names || []).filter((n) => n !== name) });
-    },
     putItems(items) {
-      const added = items.map((i) => i.name);
-      state = { ...state, hidden: (state.hidden || []).filter((n) => !added.includes(n)) };
       const keys = new Set(items.map((i) => i.key));
       const log = logged('add', fresh(state.items, items));
-      commit({ ...state, log, items: state.items.filter((i) => !keys.has(i.key)).concat(items) });
+      commit({ ...state, log, catalog: { ...state.catalog, ...products(items) }, items: state.items.filter((i) => !keys.has(i.key)).concat(items) });
     },
     deleteItems(keys) {
       const log = logged('remove', gone(state.items, keys));
       commit({ ...state, log, items: state.items.filter((i) => !keys.includes(i.key)) });
     },
+    dropProduct(key) {
+      const { [key]: gone, ...catalog } = state.catalog;
+      commit({ ...state, catalog });
+    },
     setFixed(fixed) { commit({ ...state, fixed }); },
-    remember(names) { commit({ ...state, names: [...new Set([...(state.names || []), ...names])] }); },
-    forget(name) { commit({ ...state, names: (state.names || []).filter((n) => n !== name) }); },
-    learn(key, cat) { commit({ ...state, learned: { ...state.learned, [key]: cat } }); },
     async listen() { throw new Error('demo'); },
     signIn() {},
     signOut() {},
@@ -72,7 +69,6 @@ export async function firebaseStore() {
   const report = (e) => console.error(e);
   let stop = [];
   let shown = []; // the items now on the list, to know what really changed
-  let hidden = []; // names removed for good
   const writeLog = (action, names) => {
     if (!names.length) return;
     const user = session.currentUser;
@@ -110,9 +106,7 @@ export async function firebaseStore() {
         db.onSnapshot(root, (snap) => {
           const data = snap.data() || {};
           state.fixed = data.fixed || [];
-          state.learned = data.learned || {};
-          state.names = data.names || [];
-          state.hidden = hidden = data.hidden || [];
+          state.catalog = data.catalog || {};
           if (gotItems) cb(state);
         }, failed),
       ];
@@ -125,15 +119,11 @@ export async function firebaseStore() {
       const newest = db.query(log, db.where('at', '>=', since), db.orderBy('at', 'desc'));
       return db.onSnapshot(newest, (snap) => cb(snap.docs.map((d) => d.data())), onError);
     },
-    hide(name) {
-      db.setDoc(root, { hidden: db.arrayUnion(name), names: db.arrayRemove(name) }, { merge: true }).catch(report);
-    },
     putItems(items) {
-      const back = items.map((i) => i.name).filter((n) => hidden.includes(n));
-      if (back.length) db.setDoc(root, { hidden: db.arrayRemove(...back) }, { merge: true }).catch(report);
       writeLog('add', fresh(shown, items));
       const batch = db.writeBatch(store);
       items.forEach(({ key, ...data }) => batch.set(itemRef(key), data));
+      batch.set(root, { catalog: products(items) }, { merge: true });
       batch.commit().catch(report);
     },
     deleteItems(keys) {
@@ -142,10 +132,8 @@ export async function firebaseStore() {
       keys.forEach((key) => batch.delete(itemRef(key)));
       batch.commit().catch(report);
     },
+    dropProduct(key) { db.updateDoc(root, new db.FieldPath('catalog', key), db.deleteField()).catch(report); },
     setFixed(fixed) { db.setDoc(root, { fixed }, { merge: true }).catch(report); },
-    remember(names) { db.setDoc(root, { names: db.arrayUnion(...names) }, { merge: true }).catch(report); },
-    forget(name) { db.setDoc(root, { names: db.arrayRemove(name) }, { merge: true }).catch(report); },
-    learn(key, cat) { db.setDoc(root, { learned: { [key]: cat } }, { merge: true }).catch(report); },
     async listen(blob, prompt) {
       const { askGemini } = await import('./voice.js');
       return askGemini(app, SDK, blob, prompt);
