@@ -249,6 +249,28 @@ function closeLog() {
   $('logSheet').hidden = true;
 }
 
+// Completions from the product list while typing. After a comma, the last word is completed.
+function showSuggestions() {
+  const parts = $('text').value.split(',');
+  const typed = parts.pop().trim();
+  const before = parts.map((n) => n.trim()).filter(Boolean);
+  const all = [...new Set(CATALOG.concat(data.fixed))].filter((n) => !find(n));
+  const starts = typed ? all.filter((n) => n.startsWith(typed)) : [];
+  const word = typed ? all.filter((n) => !starts.includes(n) && n.includes(' ' + typed)) : [];
+  const found = starts.concat(word).slice(0, 8);
+  $('suggest').hidden = !found.length;
+  $('suggest').replaceChildren(...found.map((name) => el('button', {
+    type: 'button',
+    textContent: name,
+    onpointerdown: (e) => e.preventDefault(), // keeps the keyboard open
+    onclick: () => {
+      $('text').value = '';
+      showSuggestions();
+      addNames(before.concat(name));
+    },
+  })));
+}
+
 function screen(name, email) {
   $('app').hidden = name !== 'app';
   $('gate').hidden = name === 'app';
@@ -269,8 +291,10 @@ function wire() {
     e.preventDefault();
     const names = $('text').value.split(',').map((n) => n.trim().slice(0, 60)).filter(Boolean);
     $('text').value = '';
+    showSuggestions();
     addNames(names);
   };
+  $('text').oninput = showSuggestions;
   document.querySelectorAll('.mic').forEach((b) => { b.onclick = mic; });
   $('listenStop').onclick = finishRecording;
   $('openLog').onclick = openLog;
