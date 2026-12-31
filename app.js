@@ -88,7 +88,7 @@ function askCategory() {
   }
   $('askTitle').textContent = next.item ? 'שינוי שם או קטגוריה' : `לאן לשייך את "${next.name}"?`;
   const top = next.item ? [renameForm(next.item)] : [];
-  $('choices').replaceChildren(...top, ...CATS.map(([id, icon, label]) => button(`${icon} ${label}`, () => choose(id, label))), cancel);
+  $('choices').replaceChildren(...top, ...CATS.map(([id, icon, label]) => button(`${icon} ${label}`, () => choose(id, label))), ...(next.item ? [foreverButton(next.item)] : []), cancel);
 }
 
 // Changes the name of a listed product. Its category, place and star stay.
@@ -104,6 +104,25 @@ function rename(item, typed) {
   if (data.fixed.some((n) => norm(n) === item.key)) store.setFixed(data.fixed.map((n) => (norm(n) === item.key ? name : n)));
   store.forget(item.name); // so a misspelling is not offered again
   toast(`השם שונה ל${name}`);
+}
+
+// Off the list, off the standing list, and never offered by completion again (until added again by hand).
+function removeForGood(item) {
+  justAdded = new Set();
+  store.deleteItems([item.key]);
+  if (data.fixed.some((n) => norm(n) === item.key)) store.setFixed(data.fixed.filter((n) => norm(n) !== item.key));
+  store.hide(item.name);
+  toast(`${item.name} הוסר לצמיתות`);
+}
+
+// The first press only asks; the second one removes.
+function foreverButton(item) {
+  const b = button('הסר לצמיתות', () => {
+    if (b.dataset.sure) { pending.shift(); removeForGood(item); askCategory(); return; }
+    b.dataset.sure = '1';
+    b.textContent = `להסיר את ${item.name} לצמיתות? לחץ שוב`;
+  }, ' forever');
+  return b;
 }
 
 function renameForm(item) {
@@ -280,7 +299,7 @@ function showSuggestions() {
   const parts = $('text').value.split(',');
   const typed = parts.pop().trim();
   const before = parts.map((n) => n.trim()).filter(Boolean);
-  const all = [...new Set(CATALOG.concat(data.fixed, data.names || []))].filter((n) => !find(n));
+  const all = [...new Set(CATALOG.concat(data.fixed, data.names || []))].filter((n) => !find(n) && !(data.hidden || []).includes(n));
   const starts = typed ? all.filter((n) => n.startsWith(typed)) : [];
   const word = typed ? all.filter((n) => !starts.includes(n) && n.includes(' ' + typed)) : [];
   const found = starts.concat(word).slice(0, 8);

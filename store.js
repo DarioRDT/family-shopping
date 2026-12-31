@@ -27,7 +27,12 @@ export function demoStore() {
     watchLog(cb) { cb(lastWeek(state.log)); return () => {}; },
     onAuth(cb) { cb('in'); },
     subscribe(cb) { listener = cb; cb(state); },
+    hide(name) {
+      commit({ ...state, hidden: [...new Set([...(state.hidden || []), name])], names: (state.names || []).filter((n) => n !== name) });
+    },
     putItems(items) {
+      const added = items.map((i) => i.name);
+      state = { ...state, hidden: (state.hidden || []).filter((n) => !added.includes(n)) };
       const keys = new Set(items.map((i) => i.key));
       const log = logged('add', fresh(state.items, items));
       commit({ ...state, log, items: state.items.filter((i) => !keys.has(i.key)).concat(items) });
@@ -67,6 +72,7 @@ export async function firebaseStore() {
   const report = (e) => console.error(e);
   let stop = [];
   let shown = []; // the items now on the list, to know what really changed
+  let hidden = []; // names removed for good
   const writeLog = (action, names) => {
     if (!names.length) return;
     const user = session.currentUser;
@@ -106,6 +112,7 @@ export async function firebaseStore() {
           state.fixed = data.fixed || [];
           state.learned = data.learned || {};
           state.names = data.names || [];
+          state.hidden = hidden = data.hidden || [];
           if (gotItems) cb(state);
         }, failed),
       ];
@@ -118,7 +125,12 @@ export async function firebaseStore() {
       const newest = db.query(log, db.where('at', '>=', since), db.orderBy('at', 'desc'));
       return db.onSnapshot(newest, (snap) => cb(snap.docs.map((d) => d.data())), onError);
     },
+    hide(name) {
+      db.setDoc(root, { hidden: db.arrayUnion(name), names: db.arrayRemove(name) }, { merge: true }).catch(report);
+    },
     putItems(items) {
+      const back = items.map((i) => i.name).filter((n) => hidden.includes(n));
+      if (back.length) db.setDoc(root, { hidden: db.arrayRemove(...back) }, { merge: true }).catch(report);
       writeLog('add', fresh(shown, items));
       const batch = db.writeBatch(store);
       items.forEach(({ key, ...data }) => batch.set(itemRef(key), data));
