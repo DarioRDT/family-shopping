@@ -37,15 +37,22 @@ function addNames(names, removed = [], removedLabel = 'הורד', missing = []) 
   const added = [];
   const had = [];
   const seen = new Set(removed.map((i) => i.key));
+  const known = new Set(CATALOG.concat(data.fixed, data.names || []).map(norm));
+  const review = [];
   for (const name of names) {
     const key = norm(name);
     if (!key || seen.has(key)) continue;
     seen.add(key);
     if (find(name)) { had.push(name); continue; }
     const cat = guess(name, data.learned);
-    if (cat) added.push({ key, name, cat, at: Date.now() });
+    if (cat) {
+      const item = { key, name, cat, at: Date.now() };
+      added.push(item);
+      if (!known.has(key)) review.push({ name, item, isNew: true });
+    }
     else pending.push({ name, meant: suggest(name, data.fixed.concat(data.names || [])) });
   }
+  pending.push(...review);
   justAdded = new Set(added.map((i) => i.key));
   if (removed.length) store.deleteItems(removed.map((i) => i.key));
   if (added.length) store.putItems(added);
@@ -59,6 +66,8 @@ function addNames(names, removed = [], removedLabel = 'הורד', missing = []) 
     justAdded = new Set();
     if (added.length) store.deleteItems(added.map((i) => i.key));
     if (removed.length) store.putItems(removed);
+    for (let i = pending.length - 1; i >= 0; i--) if (review.includes(pending[i])) pending.splice(i, 1);
+    askCategory();
   } : null;
   if (parts.length) toast(parts.join(' · '), undo);
   askCategory();
@@ -77,7 +86,7 @@ function askCategory() {
   if (!next) return;
   const button = (textContent, onclick, extra = '') =>
     el('button', { type: 'button', className: 'choice' + extra, textContent, onclick });
-  const cancel = button('ביטול', () => { pending.shift(); askCategory(); }, ' cancel');
+  const cancel = button(next.isNew ? 'סגור' : 'ביטול', () => { pending.shift(); askCategory(); }, ' cancel');
   if (next.meant) {
     $('askTitle').textContent = `כתבת "${next.name}". התכוונת ל"${next.meant}"?`;
     $('choices').replaceChildren(
@@ -86,9 +95,9 @@ function askCategory() {
       cancel);
     return;
   }
-  $('askTitle').textContent = next.item ? 'שינוי שם או קטגוריה' : `לאן לשייך את "${next.name}"?`;
+  $('askTitle').textContent = next.isNew ? 'מוצר חדש נוסף לרשימה' : next.item ? 'שינוי שם או קטגוריה' : `לאן לשייך את "${next.name}"?`;
   const top = next.item ? [renameForm(next.item)] : [];
-  $('choices').replaceChildren(...top, ...CATS.map(([id, icon, label]) => button(`${icon} ${label}`, () => choose(id, label))), ...(next.item ? [foreverButton(next.item)] : []), cancel);
+  $('choices').replaceChildren(...top, ...CATS.map(([id, icon, label]) => button(`${icon} ${label}`, () => choose(id, label), next.item && next.item.cat === id ? ' on' : '')), ...(next.item ? [foreverButton(next.item)] : []), cancel);
 }
 
 // Changes the name of a listed product. Its category, place and star stay.
@@ -98,7 +107,7 @@ function rename(item, typed) {
   const key = norm(name);
   if (!key) return;
   if (key !== item.key && find(name)) return toast(`${name} כבר ברשימה`);
-  justAdded = new Set();
+  justAdded = new Set(justAdded.has(item.key) ? [key] : []);
   if (key !== item.key) store.deleteItems([item.key]);
   store.putItems([{ ...item, key, name }]);
   if (data.fixed.some((n) => norm(n) === item.key)) store.setFixed(data.fixed.map((n) => (norm(n) === item.key ? name : n)));

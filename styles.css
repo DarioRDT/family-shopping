@@ -128,3 +128,5 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 .rename button { flex: none; width: 44px; height: 100%; margin: 0; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; }
 .rename .star { font-size: 24px; }
 .rename .save svg { width: 24px; height: 24px; fill: none; stroke: #0D6B4F; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* the category the product is in now */
+.choice.on { background: #0D6B4F; color: #fff; font-weight: 800; }
