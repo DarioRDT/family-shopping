@@ -114,3 +114,5 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 #openLog { white-space: nowrap; padding: 0 10px; font-size: 15px; }
 .title h1 { white-space: nowrap; }
 #count { white-space: nowrap; }
+.tabs button { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.tabs svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
