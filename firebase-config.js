@@ -9,4 +9,4 @@ export const firebaseConfig = {
 };
 
 // reCAPTCHA Enterprise site key for App Check. Voice input stays blocked by Firebase until this is set.
-export const recaptchaSiteKey = '';
+export const recaptchaSiteKey = '6Le0vVUuAAAAAC8rvMVjjygvwefd3a2hquO1gt1P';
