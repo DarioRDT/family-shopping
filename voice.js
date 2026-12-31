@@ -20,7 +20,24 @@ export async function startRecording(onAutoStop) {
   };
   const timer = setTimeout(onAutoStop, MAX_SECONDS * 1000);
   recorder.start();
-  return { stop };
+
+  // How loud the voice is right now (0 to 1), for the animation.
+  let level = () => 0;
+  try {
+    const audio = new AudioContext();
+    const meter = audio.createAnalyser();
+    meter.fftSize = 512;
+    audio.createMediaStreamSource(stream).connect(meter);
+    const samples = new Uint8Array(meter.fftSize);
+    level = () => {
+      meter.getByteTimeDomainData(samples);
+      const sum = samples.reduce((t, v) => t + ((v - 128) / 128) ** 2, 0);
+      return Math.min(1, Math.sqrt(sum / samples.length) * 6);
+    };
+    done.then(() => audio.close());
+  } catch { /* the animation just stays still */ }
+
+  return { stop, level };
 }
 
 export function buildPrompt(mode, known, current) {
@@ -33,19 +50,25 @@ export function buildPrompt(mode, known, current) {
     'עבור על כל ההקלטה וודא שלא הושמט אף מוצר.',
     'מוצרים מוכרים: ' + known.join(', ') + '.',
   ];
+  rules.push(
+    'באותה הקלטה אפשר גם להוסיף וגם להוריד. החזר ב-add את המוצרים להוספה לרשימה וב-remove את המוצרים להורדה ממנה.',
+    'ב-remove מחזירים רק מוצרים מהרשימה הנוכחית, בדיוק בשמם ברשימה. מוצר לא יופיע גם ב-add וגם ב-remove.',
+    'מוצר שנאמר ואז בוטל באותה הקלטה, ואינו ברשימה הנוכחית, לא מוחזר בכלל.',
+    'שם של מתכון או מאכל שרוצים להכין אינו מוצר, אלא אם ביקשו לקנות אותו.',
+  );
   if (mode === 'shop') {
     rules.push(
-      'עכשיו קונים בסופר. החזר ב-items רק מוצרים מהרשימה הנוכחית שנאמר שנלקחו, בדיוק בשמם ברשימה.',
-      'מוצר שלא היה, לא נלקח או לא הוזכר לא מוחזר.',
-      'הרשימה הנוכחית: ' + current.join(', ') + '.',
+      'עכשיו קונים בסופר. מוצר שנאמר שנלקח, או שרק נאמר שמו, או שביקשו להוריד אותו: ב-remove.',
+      'מוצר שביקשו להוסיף, ששכחו או שצריך גם אותו: ב-add.',
+      'מוצר שלא היה או לא נלקח נשאר ברשימה ולא מוחזר.',
     );
   } else {
     rules.push(
-      'עכשיו ממלאים את הרשימה. החזר ב-items את המוצרים שצריך להוסיף: מה שנאמר שנגמר, שחסר או שצריך.',
-      'מוצר שאחר כך בוטל, או שנאמר עליו שיש או שיש ממנו מספיק, לא מוחזר.',
-      'שם של מתכון או מאכל שרוצים להכין אינו מוצר, אלא אם ביקשו לקנות אותו.',
+      'עכשיו ממלאים את הרשימה. מה שנאמר שנגמר, שחסר, שצריך, או שרק נאמר שמו: ב-add.',
+      'מה שביקשו להוריד או למחוק, או שנאמר עליו שלא צריך, שיש בבית או שיש ממנו מספיק: ב-remove.',
     );
   }
+  rules.push('הרשימה הנוכחית: ' + (current.join(', ') || 'ריקה') + '.');
   return rules.join('\n');
 }
 
@@ -64,11 +87,15 @@ export async function askGemini(app, sdk, blob, prompt) {
     systemInstruction: prompt,
     generationConfig: {
       responseMimeType: 'application/json',
-      responseSchema: ai.Schema.object({ properties: { items: ai.Schema.array({ items: ai.Schema.string() }) } }),
+      responseSchema: ai.Schema.object({ properties: {
+        add: ai.Schema.array({ items: ai.Schema.string() }),
+        remove: ai.Schema.array({ items: ai.Schema.string() }),
+      } }),
       thinkingConfig: { thinkingLevel: ai.ThinkingLevel.MEDIUM },
     },
   });
   const result = await model.generateContent([{ inlineData: { data: await toBase64(blob), mimeType: blob.type } }]);
-  const items = JSON.parse(result.response.text()).items || [];
-  return items.map((n) => String(n).trim()).filter(Boolean).slice(0, 50);
+  const heard = JSON.parse(result.response.text());
+  const clean = (list) => (list || []).map((n) => String(n).trim()).filter(Boolean).slice(0, 50);
+  return { add: clean(heard.add), remove: clean(heard.remove) };
 }

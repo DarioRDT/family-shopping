@@ -31,10 +31,11 @@ function toast(message, undo) {
 
 const find = (name) => data.items.find((i) => i.key === norm(name));
 
-function addNames(names) {
+// Adds and/or removes in one go, with a single message and a single undo.
+function addNames(names, removed = [], removedLabel = 'הורד', missing = []) {
   const added = [];
   const had = [];
-  const seen = new Set();
+  const seen = new Set(removed.map((i) => i.key));
   for (const name of names) {
     const key = norm(name);
     if (!key || seen.has(key)) continue;
@@ -44,12 +45,19 @@ function addNames(names) {
     if (cat) added.push({ key, name, cat, at: Date.now() });
     else pending.push({ name, meant: suggest(name, data.fixed) });
   }
-  if (added.length) {
-    store.putItems(added);
-    toast('נוסף: ' + added.map((i) => i.name).join(', '), () => store.deleteItems(added.map((i) => i.key)));
-  } else if (had.length) {
-    toast('כבר ברשימה: ' + had.join(', '));
-  }
+  if (removed.length) store.deleteItems(removed.map((i) => i.key));
+  if (added.length) store.putItems(added);
+  const list = (items) => items.map((i) => i.name).join(', ');
+  const parts = [];
+  if (added.length) parts.push('נוסף: ' + list(added));
+  if (removed.length) parts.push(removedLabel + ': ' + list(removed));
+  if (had.length && !added.length) parts.push('כבר ברשימה: ' + had.join(', '));
+  if (missing.length) parts.push('לא ברשימה: ' + missing.join(', '));
+  const undo = added.length || removed.length ? () => {
+    if (added.length) store.deleteItems(added.map((i) => i.key));
+    if (removed.length) store.putItems(removed);
+  } : null;
+  if (parts.length) toast(parts.join(' · '), undo);
   askCategory();
 }
 
@@ -142,15 +150,13 @@ function renderFixed() {
 }
 
 async function mic() {
-  if (busy) return;
-  if (recorder) return finishRecording();
+  if (busy || recorder) return;
   if (store.demo) return toast('במצב הדגמה הקול לא פעיל');
   busy = true;
   try {
     recorder = await startRecording(finishRecording);
-    setMic(true);
-    toast('מקשיב... לחץ שוב לסיום');
-    clearTimeout(toastTimer);
+    toast('');
+    showListening('listen');
   } catch {
     toast('אין גישה למיקרופון');
   } finally {
@@ -158,8 +164,30 @@ async function mic() {
   }
 }
 
-function setMic(on) {
-  document.querySelectorAll('.mic').forEach((b) => b.classList.toggle('on', on));
+// The listening screen: 'listen', 'decode', or nothing to close it.
+function showListening(state) {
+  $('listen').hidden = !state;
+  if (!state) return;
+  const listening = state === 'listen';
+  $('listen').classList.toggle('decode', !listening);
+  $('listenTitle').textContent = listening ? 'מקשיב...' : 'מפענח...';
+  $('listenHint').textContent = !listening ? 'עוד רגע'
+    : mode === 'shop' ? 'אמור מה לקחת. אפשר גם להוסיף' : 'אמור מה להוסיף או מה להוריד';
+  $('listenStop').hidden = $('listenCancel').hidden = !listening;
+  if (listening) animate();
+}
+
+function animate() {
+  if (!recorder) return;
+  $('wave').style.setProperty('--level', recorder.level().toFixed(2));
+  requestAnimationFrame(animate);
+}
+
+function cancelRecording() {
+  if (!recorder) return;
+  recorder.stop();
+  recorder = null;
+  showListening();
 }
 
 async function finishRecording() {
@@ -167,22 +195,18 @@ async function finishRecording() {
   const current = recorder;
   recorder = null;
   busy = true;
-  setMic(false);
-  toast('מפענח...');
-  clearTimeout(toastTimer);
+  showListening('decode');
   const heardIn = mode;
   try {
     const blob = await current.stop();
     const known = [...new Set(CATALOG.concat(data.fixed, data.items.map((i) => i.name)))];
-    const names = await store.listen(blob, buildPrompt(heardIn, known, data.items.map((i) => i.name)));
-    if (heardIn === 'shop') {
-      // Only products that are really on the list can be removed.
-      const taken = [...new Set(names.map(find).filter(Boolean))];
-      if (taken.length) removeItems(taken, 'בעגלה: ' + taken.map((i) => i.name).join(', '));
-      else toast('לא זיהיתי מוצר מהרשימה');
-    } else if (names.length) {
-      toast('');
-      addNames(names);
+    const heard = await store.listen(blob, buildPrompt(heardIn, known, data.items.map((i) => i.name)));
+    showListening();
+    // Only products that are really on the list can be removed.
+    const removed = [...new Set(heard.remove.map(find).filter(Boolean))];
+    const missing = heard.remove.filter((n) => !find(n));
+    if (heard.add.length || heard.remove.length) {
+      addNames(heard.add, removed, heardIn === 'shop' ? 'בעגלה' : 'הורד', missing);
     } else {
       toast('לא זיהיתי מוצרים');
     }
@@ -190,6 +214,7 @@ async function finishRecording() {
     console.error(error);
     toast(navigator.onLine ? 'הקול לא הצליח, אפשר להקליד' : 'אין קליטה, אפשר להקליד');
   } finally {
+    showListening();
     busy = false;
   }
 }
@@ -217,6 +242,8 @@ function wire() {
     addNames(names);
   };
   document.querySelectorAll('.mic').forEach((b) => { b.onclick = mic; });
+  $('listenStop').onclick = finishRecording;
+  $('listenCancel').onclick = cancelRecording;
   $('openFixed').onclick = () => { off = new Set(); toast(''); $('fixedSheet').hidden = false; renderFixed(); };
   $('closeFixed').onclick = () => { $('fixedSheet').hidden = true; };
   $('addFixed').onclick = () => { const names = chosenFixed(); $('fixedSheet').hidden = true; addNames(names); };
