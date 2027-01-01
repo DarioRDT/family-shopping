@@ -187,3 +187,10 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 .eye svg { width: 24px; height: 24px; fill: none; stroke: #0B6B4C; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .eye.on { background: #0B6B4C; }
 .eye.on svg { stroke: #fff; }
+/* the code stays on one line beside the eye */
+.codeRow { gap: 5px; }
+.codeRow .code { white-space: nowrap; }
+.codeRow .sum { width: 68px; }
+.codeRow .x { width: 26px; }
+.codeRow .eye { width: 34px; }
+.codeRow .num { min-width: 24px; }
