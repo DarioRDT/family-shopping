@@ -69,6 +69,7 @@ export function codesPage(getStore, toast) {
       eye.ariaLabel = open ? 'הסתרת הקוד' : 'הצגת הקוד';
     };
     eye.onclick = () => { if (!shown.delete(code)) shown.add(code); paint(); };
+    text.onclick = eye.onclick; // pressing the code itself does the same
     paint();
     return [text, eye];
   }

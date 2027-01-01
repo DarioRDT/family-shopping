@@ -202,3 +202,5 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 .eye svg { width: 30px; height: 30px; fill: #fff; }
 .eye.on svg { fill: #0B6B4C; stroke: #0B6B4C; }
 .eye.on svg circle { fill: #0B6B4C; stroke: #fff; }
+/* the code is pressed like the eye: the whole height of its row answers */
+.codeRow .code { cursor: pointer; align-self: stretch; display: flex; align-items: center; justify-content: flex-end; }
