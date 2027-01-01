@@ -194,3 +194,11 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 .codeRow .x { width: 26px; }
 .codeRow .eye { width: 34px; }
 .codeRow .num { min-width: 24px; }
+/* the eye sits midway between the code and the sum; pressing it swaps its green and white */
+.codeRow .code { flex: 0 0 152px; }
+.codeRow .code.covered { letter-spacing: 4px; }
+.codeRow .eye { margin: 0 auto; width: 40px; }
+.codeRow .eye, .codeRow .eye.on { background: none; }
+.eye svg { width: 30px; height: 30px; fill: #fff; }
+.eye.on svg { fill: #0B6B4C; stroke: #0B6B4C; }
+.eye.on svg circle { fill: #0B6B4C; stroke: #fff; }
