@@ -181,3 +181,9 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 .codeRow .num { flex-shrink: 0; min-width: 26px; font-size: 16px; color: #56685F; text-align: right; font-variant-numeric: tabular-nums; }
 .codeRow .code { font-size: 22px; }
 .codeRow .sum { height: 34px; }
+/* a code is covered until its eye is pressed */
+.codeRow .code.covered { color: #9AABA3; letter-spacing: 1px; }
+.eye { flex-shrink: 0; width: 38px; height: 34px; padding: 0; border: 0; border-radius: 9px; background: none; display: flex; align-items: center; justify-content: center; }
+.eye svg { width: 24px; height: 24px; fill: none; stroke: #0B6B4C; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.eye.on { background: #0B6B4C; }
+.eye.on svg { stroke: #fff; }

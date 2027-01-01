@@ -16,11 +16,14 @@ const format = (typed) => {
   return digits.length > 9 ? `${digits.slice(0, 9)}-${digits.slice(9)}` : digits;
 };
 
+const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+
 export function codesPage(getStore, toast) {
   let codes = [];
   let link = '';
   let stop = () => {};
   let loaded = false; // nothing is written before the saved list arrived
+  let shown = new Set(); // the codes uncovered with the eye; all are covered again on leaving
 
   const save = (next) => {
     codes = next;
@@ -53,11 +56,27 @@ export function codesPage(getStore, toast) {
     return el('label', { className: 'sumBox' }, input);
   }
 
+  // A code is covered until its eye is pressed.
+  function codeCells(code) {
+    const text = el('span', { className: 'code', dir: 'ltr' });
+    const eye = el('button', { type: 'button', innerHTML: EYE });
+    const paint = () => {
+      const open = shown.has(code);
+      text.textContent = open ? code : '•••••••••-••••';
+      text.classList.toggle('covered', !open);
+      eye.className = open ? 'eye on' : 'eye';
+      eye.ariaLabel = open ? 'הסתרת הקוד' : 'הצגת הקוד';
+    };
+    eye.onclick = () => { if (!shown.delete(code)) shown.add(code); paint(); };
+    paint();
+    return [text, eye];
+  }
+
   function render() {
     $('codeRows').replaceChildren(...[...codes].sort((a, b) => a.code.localeCompare(b.code)).map((c, i) => {
       return el('div', { className: 'codeRow' },
         el('span', { className: 'num', dir: 'ltr', textContent: `${i + 1}.` }),
-        el('span', { className: 'code', dir: 'ltr', textContent: c.code }),
+        ...codeCells(c.code),
         sumField(c),
         el('button', { type: 'button', className: 'x', textContent: '✕', ariaLabel: `מחיקת ${c.code}`, onclick: () => remove(c.code) }));
     }));
@@ -75,6 +94,7 @@ export function codesPage(getStore, toast) {
     codes = [];
     link = '';
     loaded = false;
+    shown = new Set();
     $('codes').hidden = true;
   }
 
