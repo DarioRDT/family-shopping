@@ -210,3 +210,7 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 #openLog svg { width: 26px; height: 26px; fill: none; stroke: #0B6B4C; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* a message about an open window stays above it, also after the codes-page rules */
 #codes ~ #toast.over, #codes[hidden] ~ #toast.over { z-index: 8; }
+/* the arrow of a category change */
+.moved { width: 30px; height: 20px; margin: 0 8px; vertical-align: -4px; }
+.moved .line { fill: none; stroke: #F5B301; stroke-width: 3.5; stroke-linecap: round; }
+.moved .head { fill: #F5B301; }

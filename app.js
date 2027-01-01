@@ -250,8 +250,16 @@ function choose(cat, label) {
   const { name, item } = pending.shift();
   if (!item) justAdded.add(norm(name));
   store.putItems([item ? { ...item, cat } : { key: norm(name), name, cat, at: Date.now() }]);
-  toast(`${name} ← ${label}`);
+  movedToast(name, label);
   askCategory();
+}
+
+// "name -> category", with a drawn curved arrow that points to the category (the line is right to left).
+const ARROW = '<svg class="moved" viewBox="0 0 30 20" role="img" aria-label="עבר ל"><path class="line" d="M28 16C24 6 17 4 10 7"/><path class="head" d="M3 10.5L12 2l2.5 10.5z"/></svg>';
+function movedToast(name, label) {
+  toast(name);
+  $('toastText').insertAdjacentHTML('beforeend', ARROW);
+  $('toastText').append(label);
 }
 
 function toggleStar(item) {
