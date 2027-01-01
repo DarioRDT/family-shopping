@@ -43,6 +43,8 @@ export function demoStore() {
       commit({ ...state, catalog });
     },
     setFixed(fixed) { commit({ ...state, fixed }); },
+    watchCodes(cb) { cb({ codes: state.codes, link: 'https://example.com/' }); return () => {}; },
+    saveCodes(codes) { commit({ ...state, codes }); },
     setPhoto(key, url) {
       const { [key]: old, ...photos } = state.photos;
       commit({ ...state, photos: url ? { ...photos, [key]: url } : photos });
@@ -154,6 +156,13 @@ export async function firebaseStore() {
     },
     dropProduct(key) { db.updateDoc(root, new db.FieldPath('catalog', key), db.deleteField()).catch(report); },
     setFixed(fixed) { db.setDoc(root, { fixed }, { merge: true }).catch(report); },
+    // The owner's card codes, in a document of their own that no one else can read.
+    watchCodes(cb, onError) {
+      return db.onSnapshot(db.doc(store, 'private', session.currentUser.email), (snap) => cb(snap.data() || {}), onError);
+    },
+    saveCodes(codes) {
+      db.setDoc(db.doc(store, 'private', session.currentUser.email), { codes }, { merge: true }).catch(report);
+    },
     setPhoto(key, url) {
       const ref = db.doc(store, 'lists', 'main', 'photos', key);
       (url ? db.setDoc(ref, { url }) : db.deleteDoc(ref)).catch(report);

@@ -1,5 +1,6 @@
 import { CATS, norm, guess, suggest } from './categories.js';
 import { demoStore, firebaseStore } from './store.js';
+import { codesPage } from './codes.js';
 import { startRecording, buildPrompt } from './voice.js';
 
 const $ = (id) => document.getElementById(id);
@@ -445,7 +446,10 @@ function screen(name, email) {
   }[name] || '';
 }
 
+let codes;
+
 function wire() {
+  codes = codesPage(() => store, toast);
   $('addForm').onsubmit = (e) => {
     e.preventDefault();
     const names = $('text').value.split(',').map((n) => n.trim().slice(0, 60)).filter(Boolean);
@@ -488,6 +492,8 @@ function wire() {
 // The log and the standing-list buttons and the stars are for the list's owner only.
 function showOwnerButtons(on) {
   $('openLog').hidden = !on;
+  $('openCodes').hidden = !on;
+  if (!on) codes.close();
   $('openFixed').hidden = !on;
   $('app').classList.toggle('owner', on); // the stars too, see styles.css
 }
