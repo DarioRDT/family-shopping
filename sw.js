@@ -1,5 +1,5 @@
 // Network first, so updates arrive at once; the cache is only for when there is no reception.
-const CACHE = 'shopping-v42';
+const CACHE = 'shopping-v43';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'categories.js', 'store.js', 'voice.js', 'codes.js', 'firebase-config.js', 'manifest.webmanifest', 'icon-192.png', 'favicon.svg'];
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/';
 const FILES = SHELL.concat(['app', 'app-check', 'auth', 'firestore'].map((m) => `${SDK}firebase-${m}.js`));

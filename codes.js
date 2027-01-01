@@ -33,8 +33,9 @@ export function codesPage(getStore, toast) {
 
   function remove(code) {
     const before = codes;
+    const number = codes.map((c) => c.code).sort((a, b) => a.localeCompare(b)).indexOf(code) + 1; // as on its row
     save(codes.filter((c) => c.code !== code));
-    toast(`הקוד ${code} נמחק`, () => save(before));
+    toast(`קוד מספר ${number} נמחק`, () => save(before)); // the code itself stays covered
   }
 
   const total = () => { $('codeTotal').textContent = money(codes.reduce((all, c) => all + c.sum, 0)); };
@@ -78,7 +79,7 @@ export function codesPage(getStore, toast) {
         el('span', { className: 'num', dir: 'ltr', textContent: `${i + 1}.` }),
         ...codeCells(c.code),
         sumField(c),
-        el('button', { type: 'button', className: 'x', textContent: '✕', ariaLabel: `מחיקת ${c.code}`, onclick: () => remove(c.code) }));
+        el('button', { type: 'button', className: 'x', textContent: '✕', ariaLabel: `מחיקת קוד מספר ${i + 1}`, onclick: () => remove(c.code) }));
     }));
     if (!codes.length) $('codeRows').replaceChildren(el('p', { className: 'empty', textContent: loaded ? 'אין עדיין קודים' : 'טוען...' }));
     total();
