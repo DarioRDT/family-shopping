@@ -34,37 +34,34 @@ export function codesPage(getStore, toast) {
     toast(`הקוד ${code} נמחק`, () => save(before));
   }
 
-  // Pressing a balance turns it into a box; leaving the box or "done" keeps the new sum.
-  function edit(entry, button) {
-    const input = el('input', { className: 'sumInput', type: 'number', inputMode: 'decimal', min: '0', step: 'any', value: entry.sum });
-    input.ariaLabel = 'יתרה';
-    const form = el('form', {}, input);
-    let done = false;
-    const keep = () => {
-      if (done) return;
-      done = true;
-      const sum = input.value === '' ? NaN : Number(input.value);
-      if (sum >= 0) save(codes.map((c) => (c.code === entry.code ? { ...c, sum: Math.round(sum * 100) / 100 } : c)));
-      else render();
+  const total = () => { $('codeTotal').textContent = money(codes.reduce((all, c) => all + c.sum, 0)); };
+
+  // The balance is an open box. The rows are not redrawn here, so the next box pressed stays open.
+  function sumField(entry) {
+    const input = el('input', { className: 'sum', type: 'number', inputMode: 'decimal', min: '0', step: 'any', value: entry.sum, enterKeyHint: 'done' });
+    input.ariaLabel = `יתרה של ${entry.code}`;
+    input.onfocus = () => input.select();
+    input.onkeydown = (e) => { if (e.key === 'Enter') input.blur(); };
+    input.onchange = () => {
+      const sum = input.value === '' ? NaN : Math.round(Number(input.value) * 100) / 100;
+      const now = codes.find((c) => c.code === entry.code);
+      if (!(sum >= 0)) { input.value = now.sum; return; }
+      codes = codes.map((c) => (c === now ? { ...c, sum } : c));
+      getStore().saveCodes(codes);
+      total();
     };
-    form.onsubmit = (e) => { e.preventDefault(); keep(); };
-    input.onblur = keep;
-    button.replaceWith(form);
-    input.focus();
-    input.select();
+    return el('label', { className: 'sumBox' }, input, el('span', { textContent: '₪' }));
   }
 
   function render() {
     $('codeRows').replaceChildren(...codes.map((c) => {
-      const sum = el('button', { type: 'button', className: 'sum', textContent: money(c.sum) });
-      sum.onclick = () => edit(c, sum);
       return el('div', { className: 'codeRow' },
         el('span', { className: 'code', dir: 'ltr', textContent: c.code }),
-        sum,
+        sumField(c),
         el('button', { type: 'button', className: 'x', textContent: '✕', ariaLabel: `מחיקת ${c.code}`, onclick: () => remove(c.code) }));
     }));
     if (!codes.length) $('codeRows').replaceChildren(el('p', { className: 'empty', textContent: loaded ? 'אין עדיין קודים' : 'טוען...' }));
-    $('codeTotal').textContent = money(codes.reduce((all, c) => all + c.sum, 0));
+    total();
     $('codeLink').hidden = !link;
     if (link && $('codeLink').href !== link) {
       $('codeLink').href = link;

@@ -162,8 +162,8 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 .codeRow { flex-shrink: 0; display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 12px; padding: 4px 10px; min-height: 48px; }
 .codeRow .code { flex: 1; min-width: 0; font-size: 19px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 .codeRow .x { border: 0; background: none; }
-.sum, .sumInput { width: 96px; height: 38px; border: 1px solid #0B6B4C; border-radius: 10px; background: #E6F2EC; color: #08533B; font-size: 18px; font-weight: 800; text-align: center; }
-.sumInput { background: #fff; padding: 0 4px; }
+.sumBox { display: flex; align-items: center; gap: 4px; font-size: 18px; font-weight: 800; color: #08533B; white-space: nowrap; }
+.sum { width: 84px; height: 40px; border: 1.5px solid #0B6B4C; border-radius: 10px; background: #fff; font-size: 18px; font-weight: 800; text-align: center; padding: 0 4px; }
 #codes footer { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #E3E9E6; display: flex; flex-direction: column; gap: 10px; }
 .total { display: flex; justify-content: space-between; align-items: baseline; font-size: 19px; font-weight: 700; }
 .total strong { font-size: 28px; font-weight: 800; color: #0B6B4C; }
