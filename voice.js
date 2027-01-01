@@ -1,6 +1,7 @@
 // Recording and Gemini. The rules are the ones that passed the five spoken tests of 31/12/2026.
 const MODEL = 'gemini-3.1-flash-lite';
 const MAX_SECONDS = 60;
+const QUIET_MS = 2000; // this much silence after speech ends the recording
 
 export async function startRecording(onAutoStop) {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -15,10 +16,12 @@ export async function startRecording(onAutoStop) {
   });
   const stop = () => {
     clearTimeout(timer);
+    clearInterval(watch);
     if (recorder.state !== 'inactive') recorder.stop();
     return done;
   };
   const timer = setTimeout(onAutoStop, MAX_SECONDS * 1000);
+  let watch;
   recorder.start();
 
   // How loud the voice is right now (0 to 1), for the animation.
@@ -35,6 +38,20 @@ export async function startRecording(onAutoStop) {
       return Math.min(1, Math.sqrt(sum / samples.length) * 6);
     };
     done.then(() => audio.close());
+    audio.resume();
+    // Silence counts only after something was said. "Quiet" is relative to the loudest
+    // sound so far, so the noise of a shop does not count as talking.
+    let peak = 0;
+    let lastVoice = 0;
+    watch = setInterval(() => {
+      const now = level();
+      peak = Math.max(peak, now);
+      if (now > Math.max(0.1, peak * 0.3)) lastVoice = Date.now();
+      else if (lastVoice && Date.now() - lastVoice >= QUIET_MS) {
+        clearInterval(watch);
+        onAutoStop();
+      }
+    }, 100);
   } catch { /* the animation just stays still */ }
 
   return { stop, level };
