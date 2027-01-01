@@ -216,3 +216,6 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 .moved .head { fill: #F5B301; }
 /* the code just added */
 .codeRow.new { box-shadow: inset 0 0 0 1.5px #7FC4A5; }
+/* the sum is a clean number; only while it is being changed it gets a light ground */
+.codeRow .sum { border: 0; background: none; outline: none; }
+.codeRow .sum:focus { background: #E6F2EC; }
