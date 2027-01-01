@@ -13,7 +13,6 @@ const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 let store;
 let data = { items: [], fixed: [], catalog: {}, photos: {} };
 let photoKey = null; // the product whose picture is being taken or viewed
-let mode = 'fill';
 let undoAction = null;
 let justAdded = new Set(); // bold until the next add or remove, or until the app is left
 let pending = []; // products waiting for the user to choose a category
@@ -270,12 +269,6 @@ function camera(item) {
 
 function row(item) {
   const isNew = justAdded.has(item.key) ? ' new' : '';
-  if (mode === 'shop') {
-    return el('div', { className: 'row shop' + isNew },
-      el('button', { type: 'button', className: 'buy', onclick: () => removeItems([item], item.name + ' בעגלה') },
-        el('span', { className: 'circle' }), el('span', { textContent: item.name })),
-      camera(item));
-  }
   const starred = data.fixed.some((n) => norm(n) === item.key);
   return el('div', { className: 'row' + isNew },
     el('button', { type: 'button', className: 'star' + (starred ? ' on' : ''), textContent: '★', ariaLabel: starred ? 'הסרה מהקבועים' : 'הוספה לקבועים', onclick: () => toggleStar(item) }),
@@ -292,10 +285,6 @@ function render() {
   if (!groups.length) groups.push(el('p', { className: 'empty', textContent: 'הרשימה ריקה' }));
   $('list').replaceChildren(...groups);
   $('count').textContent = data.items.length + ' מוצרים';
-  $('fillTab').classList.toggle('on', mode === 'fill');
-  $('shopTab').classList.toggle('on', mode === 'shop');
-  $('addArea').hidden = mode !== 'fill';
-  $('finish').hidden = mode !== 'shop';
   if (!$('fixedSheet').hidden) renderFixed();
   if ($('thumb')) paintThumb($('thumb'));
   if (!$('viewer').hidden) {
@@ -349,7 +338,7 @@ function showListening(state) {
   $('listen').classList.toggle('decode', !listening);
   $('listenTitle').textContent = listening ? 'מקשיב...' : 'מפענח...';
   $('listenHint').textContent = !listening ? 'עוד רגע'
-    : mode === 'shop' ? 'אמור מה לקחת. אפשר גם להוסיף' : 'אמור מה להוסיף או מה להוריד';
+    : 'אמור מה להוסיף או מה להוריד';
   $('listenStop').hidden = $('listenCancel').hidden = !listening;
   if (listening) animate();
 }
@@ -373,17 +362,16 @@ async function finishRecording() {
   recorder = null;
   busy = true;
   showListening('decode');
-  const heardIn = mode;
   try {
     const blob = await current.stop();
     const known = [...new Set(productNames().concat(data.items.map((i) => i.name)))];
-    const heard = await store.listen(blob, buildPrompt(heardIn, known, data.items.map((i) => i.name)));
+    const heard = await store.listen(blob, buildPrompt(known, data.items.map((i) => i.name)));
     showListening();
     // Only products that are really on the list can be removed.
     const removed = [...new Set(heard.remove.map(find).filter(Boolean))];
     const missing = heard.remove.filter((n) => !find(n));
     if (heard.add.length || heard.remove.length) {
-      addNames(heard.add, removed, heardIn === 'shop' ? 'בעגלה' : 'הורד', missing);
+      addNames(heard.add, removed, 'הורד', missing);
     } else {
       toast('לא זיהיתי מוצרים');
     }
@@ -458,8 +446,6 @@ function screen(name, email) {
 }
 
 function wire() {
-  $('fillTab').onclick = () => { mode = 'fill'; toast(''); render(); };
-  $('shopTab').onclick = () => { mode = 'shop'; toast(''); $('fixedSheet').hidden = true; render(); };
   $('addForm').onsubmit = (e) => {
     e.preventDefault();
     const names = $('text').value.split(',').map((n) => n.trim().slice(0, 60)).filter(Boolean);
@@ -495,11 +481,6 @@ function wire() {
   $('closeFixed').onclick = () => { $('fixedSheet').hidden = true; };
   $('addFixed').onclick = () => { const names = chosenFixed(); $('fixedSheet').hidden = true; addNames(names); };
   $('undo').onclick = () => { if (undoAction) undoAction(); toast(''); };
-  $('finish').onclick = () => {
-    mode = 'fill';
-    toast(data.items.length ? data.items.length + ' מוצרים נשארו לפעם הבאה' : 'הקניות הסתיימו');
-    render();
-  };
   $('signIn').onclick = () => store.signIn().catch((e) => { console.error(e); $('gateText').textContent = 'הכניסה לא הצליחה, נסה שוב'; });
   $('signOut').onclick = () => store.signOut();
 }

@@ -13,9 +13,6 @@ h1, h2, p { margin: 0; }
 header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-inset-top)) 16px 12px; display: flex; flex-direction: column; gap: 12px; }
 .title { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; }
 .title h1 { font-size: 26px; font-weight: 800; }
-.tabs { display: flex; gap: 6px; background: #08533B; border-radius: 14px; padding: 4px; }
-.tabs button { flex: 1; height: 44px; border: 0; border-radius: 11px; background: transparent; color: #fff; font-size: 18px; font-weight: 800; }
-.tabs button.on { background: #fff; color: #08533B; }
 
 #addArea { padding: 12px 16px 4px; display: flex; flex-direction: column; gap: 8px; }
 #addForm { display: flex; gap: 8px; }
@@ -27,7 +24,7 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 .mic.on { background: #B3261E; color: #fff; }
 #openFixed { height: 44px; border: 1px dashed #0B6B4C; border-radius: 12px; background: #E6F2EC; color: #08533B; font-size: 17px; font-weight: 700; }
 
-#list { flex: 1; min-height: 0; overflow: auto; padding: 8px 16px 90px; display: flex; flex-direction: column; gap: 14px; }
+#list { flex: 1; min-height: 0; overflow: auto; padding: 8px 16px calc(90px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
 #list section { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
 #list h2 { font-size: 17px; font-weight: 800; color: #3D5A4E; }
 .row { display: flex; align-items: center; gap: 4px; background: #fff; border-radius: 12px; padding: 0 8px; min-height: 42px; }
@@ -36,17 +33,10 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 .star.on { color: #C88F00; }
 .name { flex: 1; min-width: 0; height: 40px; padding: 0 4px; text-align: right; font-size: 21px; font-weight: 600; }
 .x { width: 36px; height: 40px; color: #8A4B44; font-size: 18px; }
-.row.shop { padding: 4px 8px; min-height: 52px; }
-.buy { flex: 1; display: flex; align-items: center; gap: 12px; text-align: right; padding: 6px 4px; min-height: 56px; font-size: 22px; font-weight: 700; }
-.circle { width: 28px; height: 28px; border-radius: 50%; border: 3px solid #0B6B4C; flex-shrink: 0; }
 .empty { text-align: center; font-size: 20px; padding: 40px 0; color: #3D5A4E; }
 
-#finish { display: flex; gap: 8px; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); }
-#finish .mic, .done { height: 52px; }
-#finish .mic { width: 64px; }
-.done { flex: 1; border: 0; border-radius: 14px; background: #14221C; color: #fff; font-size: 19px; font-weight: 700; }
 
-#toast { position: absolute; bottom: calc(76px + env(safe-area-inset-bottom)); right: 16px; left: 16px; background: #14221C; color: #fff; border-radius: 14px; padding: 6px 14px; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 16px; }
+#toast { position: absolute; bottom: calc(6px + env(safe-area-inset-bottom)); right: 16px; left: 16px; background: #14221C; color: #fff; border-radius: 14px; padding: 6px 14px; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 16px; }
 #undo { height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: #F5B301; color: #14221C; font-weight: 800; font-size: 16px; }
 
 .shade { position: absolute; inset: 0; background: rgba(10, 25, 18, .55); display: flex; flex-direction: column; justify-content: flex-end; }
@@ -86,9 +76,6 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 .row { gap: 0; padding: 0 2px; }
 .star, .x { width: 30px; flex-shrink: 0; padding: 0; }
 .name { height: auto; min-height: 44px; padding: 2px; font-weight: 800; font-size: 20px; line-height: 1.15; overflow-wrap: anywhere; }
-.row.shop { padding: 2px 6px; }
-.buy { min-width: 0; gap: 8px; padding: 4px 2px; font-weight: 800; font-size: 20px; line-height: 1.15; overflow-wrap: anywhere; }
-.circle { width: 24px; height: 24px; }
 
 #list h2 { text-align: center; }
 .side { display: flex; align-items: center; gap: 10px; }
@@ -99,13 +86,10 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 .row { min-height: 36px; }
 .star, .x { height: 34px; }
 .name { min-height: 36px; font-size: 18px; }
-.row.shop { min-height: 44px; padding: 0 6px; }
-.buy { min-height: 44px; font-size: 18px; }
-.circle { width: 22px; height: 22px; }
 
 /* Bold only for what was just added */
-.name, .buy { font-weight: 400; }
-.row.new .name, .row.new .buy { font-weight: 800; }
+.name { font-weight: 400; }
+.row.new .name { font-weight: 800; }
 
 .logRow { display: flex; align-items: baseline; gap: 8px; }
 .logRow .what { flex: 1; min-width: 0; }
@@ -113,8 +97,6 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 #openLog { white-space: nowrap; padding: 0 10px; font-size: 15px; }
 .title h1 { white-space: nowrap; }
 #count { white-space: nowrap; }
-.tabs button { display: flex; align-items: center; justify-content: center; gap: 8px; }
-.tabs svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 #suggest { display: flex; flex-wrap: wrap; gap: 6px; }
 #suggest button { min-height: 40px; padding: 0 14px; border: 1px solid #0B6B4C; border-radius: 20px; background: #fff; font-size: 18px; font-weight: 600; }
 .logRow .when { white-space: pre; }
@@ -126,8 +108,6 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 .rename .save svg { width: 24px; height: 24px; fill: none; stroke: #0D6B4F; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* the category the product is in now */
 .choice.on { background: #0D6B4F; color: #fff; font-weight: 800; }
-/* without the shopping bar the message sits at the very bottom */
-#finish[hidden] ~ #toast { bottom: calc(6px + env(safe-area-inset-bottom)); }
 #app:not(.owner) .star { display: none; }
 /* the product window: name and picture, categories in two columns, close and bin */
 #askTitle:empty { display: none; }
