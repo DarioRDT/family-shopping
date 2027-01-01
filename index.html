@@ -7,16 +7,16 @@
 <meta name="theme-color" content="#0B6B4C">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>רשימת קניות</title>
-<link rel="manifest" href="manifest.webmanifest?v=37">
-<link rel="icon" href="favicon.svg?v=37" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=37">
+<link rel="manifest" href="manifest.webmanifest?v=38">
+<link rel="icon" href="favicon.svg?v=38" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=38">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap">
-<link rel="stylesheet" href="styles.css?v=37">
+<link rel="stylesheet" href="styles.css?v=38">
 </head>
 <body>
 
 <div id="gate">
-  <img src="icon-maskable-512.png?v=37" alt="" width="200" height="200">
+  <img src="icon-maskable-512.png?v=38" alt="" width="200" height="200">
   <h1>רשימת קניות</h1>
   <p id="gateText"></p>
   <button type="button" id="signIn" class="primary" hidden>כניסה עם Google</button>
@@ -25,7 +25,7 @@
 
 <div id="app" hidden>
   <header>
-    <div class="title"><div><h1>רשימת קניות</h1><div id="count"></div></div><div class="side"><button type="button" id="openCodes" hidden>קודים</button><button type="button" id="openLog" hidden>הוספות והורדות</button></div></div>
+    <div class="title"><div><h1>רשימת קניות</h1><div id="count"></div></div><div class="side"><button type="button" id="openCodes" aria-label="הקודים שלי" hidden><img src="https://mycards.mltp.co.il/favicon.ico" alt="" width="28" height="28" referrerpolicy="no-referrer"></button><button type="button" id="openLog" hidden>הוספות והורדות</button></div></div>
   </header>
 
   <div id="addArea">
@@ -51,7 +51,7 @@
     <div id="codeRows"></div>
     <footer>
       <div class="total"><span>סה״כ יתרה</span><strong id="codeTotal"></strong></div>
-      <a id="codeLink" target="_blank" rel="noopener noreferrer" hidden><img id="codeIcon" alt="" width="28" height="28" referrerpolicy="no-referrer">Multipass</a>
+      <a id="codeLink" target="_blank" rel="noopener noreferrer" hidden>Multipass<img src="https://mycards.mltp.co.il/favicon.ico" alt="" width="28" height="28" referrerpolicy="no-referrer"></a>
     </footer>
   </div>
 
@@ -121,7 +121,7 @@
 </div>
 
 <!-- Raise v in every address here on each update, so a phone never runs old code. -->
-<script type="importmap">{"imports": {"./categories.js": "./categories.js?v=37", "./store.js": "./store.js?v=37", "./voice.js": "./voice.js?v=37", "./codes.js": "./codes.js?v=37", "./firebase-config.js": "./firebase-config.js?v=37"}}</script>
-<script type="module" src="app.js?v=37"></script>
+<script type="importmap">{"imports": {"./categories.js": "./categories.js?v=38", "./store.js": "./store.js?v=38", "./voice.js": "./voice.js?v=38", "./codes.js": "./codes.js?v=38", "./firebase-config.js": "./firebase-config.js?v=38"}}</script>
+<script type="module" src="app.js?v=38"></script>
 </body>
 </html>

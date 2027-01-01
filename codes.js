@@ -65,7 +65,6 @@ export function codesPage(getStore, toast) {
     $('codeLink').hidden = !link;
     if (link && $('codeLink').href !== link) {
       $('codeLink').href = link;
-      $('codeIcon').src = new URL('/favicon.ico', link).href;
     }
   }
 
