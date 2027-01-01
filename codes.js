@@ -54,7 +54,7 @@ export function codesPage(getStore, toast) {
   }
 
   function render() {
-    $('codeRows').replaceChildren(...codes.map((c) => {
+    $('codeRows').replaceChildren(...[...codes].sort((a, b) => a.code.localeCompare(b.code)).map((c) => {
       return el('div', { className: 'codeRow' },
         el('span', { className: 'code', dir: 'ltr', textContent: c.code }),
         sumField(c),
