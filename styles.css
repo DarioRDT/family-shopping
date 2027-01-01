@@ -208,3 +208,5 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 .title .name-count { display: flex; align-items: baseline; gap: 8px; }
 #openLog { width: 40px; height: 36px; min-height: 36px; padding: 0; border: 0; background: #fff; display: flex; align-items: center; justify-content: center; }
 #openLog svg { width: 26px; height: 26px; fill: none; stroke: #0B6B4C; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* a message about an open window stays above it, also after the codes-page rules */
+#codes ~ #toast.over, #codes[hidden] ~ #toast.over { z-index: 8; }
