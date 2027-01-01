@@ -7,11 +7,11 @@
 <meta name="theme-color" content="#0B6B4C">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>רשימת קניות</title>
-<link rel="manifest" href="manifest.webmanifest?v=29">
-<link rel="icon" href="favicon.svg?v=29" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=29">
+<link rel="manifest" href="manifest.webmanifest?v=30">
+<link rel="icon" href="favicon.svg?v=30" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=30">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap">
-<link rel="stylesheet" href="styles.css?v=29">
+<link rel="stylesheet" href="styles.css?v=30">
 </head>
 <body>
 
@@ -89,10 +89,32 @@
       <div id="choices"></div>
     </div>
   </div>
+
+  <div id="picker" class="shade" hidden>
+    <div class="sheet">
+      <button type="button" id="takeShot" class="primary">צילום תמונה</button>
+      <button type="button" id="takeFile" class="primary">בחירה מהגלריה</button>
+      <button type="button" id="pickCancel">ביטול</button>
+      <input type="file" id="camInput" accept="image/*" capture="environment" hidden>
+      <input type="file" id="fileInput" accept="image/*" hidden>
+    </div>
+  </div>
+
+  <div id="viewer" hidden>
+    <div class="card" role="dialog" aria-labelledby="viewerName">
+      <h2 id="viewerName"></h2>
+      <img id="viewerImg" alt="">
+      <div id="viewerEdit" class="two">
+        <button type="button" id="viewerReplace">החלף</button>
+        <button type="button" id="viewerDelete">מחק תמונה</button>
+      </div>
+      <button type="button" id="viewerClose" class="primary">סגור</button>
+    </div>
+  </div>
 </div>
 
 <!-- Raise v in every address here on each update, so a phone never runs old code. -->
-<script type="importmap">{"imports": {"./categories.js": "./categories.js?v=29", "./store.js": "./store.js?v=29", "./voice.js": "./voice.js?v=29", "./firebase-config.js": "./firebase-config.js?v=29"}}</script>
-<script type="module" src="app.js?v=29"></script>
+<script type="importmap">{"imports": {"./categories.js": "./categories.js?v=30", "./store.js": "./store.js?v=30", "./voice.js": "./voice.js?v=30", "./firebase-config.js": "./firebase-config.js?v=30"}}</script>
+<script type="module" src="app.js?v=30"></script>
 </body>
 </html>

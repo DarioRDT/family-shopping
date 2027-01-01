@@ -2,7 +2,7 @@
 import { firebaseConfig, recaptchaSiteKey } from './firebase-config.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/';
-const empty = () => ({ items: [], fixed: [], catalog: {} });
+const empty = () => ({ items: [], fixed: [], catalog: {}, photos: {} });
 const products = (items) => Object.fromEntries(items.map((i) => [i.key, { name: i.name, cat: i.cat }]));
 
 // One log line: who did what, and when. Changing the category of a listed product is not logged.
@@ -43,6 +43,10 @@ export function demoStore() {
       commit({ ...state, catalog });
     },
     setFixed(fixed) { commit({ ...state, fixed }); },
+    setPhoto(key, url) {
+      const { [key]: old, ...photos } = state.photos;
+      commit({ ...state, photos: url ? { ...photos, [key]: url } : photos });
+    },
     async listen() { throw new Error('demo'); },
     signIn() {},
     signOut() {},
@@ -120,6 +124,11 @@ export async function firebaseStore() {
           state.catalog = data.catalog || {};
           if (gotItems) cb(state);
         }, failed),
+        // Product pictures, one small document each, under the product's key.
+        db.onSnapshot(db.collection(root, 'photos'), (snap) => {
+          state.photos = Object.fromEntries(snap.docs.map((d) => [d.id, d.data().url]));
+          if (gotItems) cb(state);
+        }, report),
       ];
     },
     // Writes are not awaited: the local cache updates the screen at once, also without reception.
@@ -145,6 +154,10 @@ export async function firebaseStore() {
     },
     dropProduct(key) { db.updateDoc(root, new db.FieldPath('catalog', key), db.deleteField()).catch(report); },
     setFixed(fixed) { db.setDoc(root, { fixed }, { merge: true }).catch(report); },
+    setPhoto(key, url) {
+      const ref = db.doc(store, 'lists', 'main', 'photos', key);
+      (url ? db.setDoc(ref, { url }) : db.deleteDoc(ref)).catch(report);
+    },
     async listen(blob, prompt) {
       const { askGemini } = await import('./voice.js');
       return askGemini(app, SDK, blob, prompt);

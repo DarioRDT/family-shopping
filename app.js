@@ -11,7 +11,8 @@ const el = (tag, props = {}, ...children) => {
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 
 let store;
-let data = { items: [], fixed: [], catalog: {} };
+let data = { items: [], fixed: [], catalog: {}, photos: {} };
+let photoKey = null; // the product whose picture is being taken or viewed
 let mode = 'fill';
 let undoAction = null;
 let justAdded = new Set(); // bold until the next add or remove, or until the app is left
@@ -25,6 +26,7 @@ function toast(message, undo) {
   clearTimeout(toastTimer);
   undoAction = undo || null;
   $('toastText').textContent = message;
+  $('toast').classList.remove('over');
   $('undo').hidden = !undo;
   $('toast').hidden = !message;
   if (message) toastTimer = setTimeout(() => { $('toast').hidden = true; }, 6000);
@@ -99,9 +101,98 @@ function askCategory() {
       cancel);
     return;
   }
-  $('askTitle').textContent = next.isNew ? 'מוצר חדש נוסף לרשימה' : next.item ? 'שינוי שם או קטגוריה' : `לאן לשייך את "${next.name}"?`;
-  const top = next.item ? [renameForm(next.item)] : [];
-  $('choices').replaceChildren(...top, ...CATS.map(([id, icon, label]) => button(`${icon} ${label}`, () => choose(id, label), next.item && next.item.cat === id ? ' on' : '')), ...(next.item ? [foreverButton(next.item)] : []), cancel);
+  $('askTitle').textContent = next.isNew ? 'מוצר חדש נוסף לרשימה' : next.item ? '' : `לאן לשייך את "${next.name}"?`;
+  const cats = el('div', { className: 'grid' }, ...CATS.map(([id, icon, label]) =>
+    button(`${icon} ${label}`, () => choose(id, label), next.item && next.item.cat === id ? ' on' : '')));
+  if (!next.item) return $('choices').replaceChildren(cats, cancel);
+  const thumb = el('button', { type: 'button', id: 'thumb' });
+  thumb.dataset.key = next.item.key;
+  paintThumb(thumb);
+  cancel.textContent = 'סגור';
+  $('choices').replaceChildren(
+    el('div', { className: 'top' }, renameForm(next.item), thumb),
+    el('div', { className: 'label', textContent: 'קטגוריה' }),
+    cats,
+    footer(next.item, cancel));
+}
+
+// The picture square next to the name: the camera when there is none yet.
+function paintThumb(thumb) {
+  const { key } = thumb.dataset;
+  const url = data.photos[key];
+  thumb.className = url ? 'thumb' : 'thumb add';
+  thumb.ariaLabel = url ? 'הגדלת התמונה' : 'הוספת תמונה';
+  if (url) thumb.replaceChildren(el('img', { src: url, alt: '' }));
+  else { thumb.innerHTML = CAMERA; thumb.append(el('small', { textContent: 'תמונה' })); }
+  thumb.onclick = url ? () => openViewer(key, thumb.closest('#choices').querySelector('input').value, true) : () => choosePhoto(key);
+}
+
+// Close, and the recycle bin. The first press on the bin only asks; the second one removes.
+function footer(item, cancel) {
+  const foot = el('div', { className: 'foot' });
+  const bin = el('button', { type: 'button', className: 'bin', ariaLabel: 'הסר לצמיתות' });
+  bin.innerHTML = TRASH;
+  bin.onclick = () => {
+    const sure = el('button', { type: 'button', className: 'sure', onclick: () => { pending.shift(); removeForGood(item); askCategory(); } });
+    sure.innerHTML = TRASH;
+    sure.append(el('span', { textContent: `להסיר את ${item.name} לצמיתות? לחץ כאן` }));
+    const back = el('button', { type: 'button', className: 'choice cancel close', textContent: 'ביטול', onclick: () => foot.replaceWith(footer(item, cancel)) });
+    foot.classList.add('asking');
+    foot.replaceChildren(sure, back);
+  };
+  cancel.classList.add('close');
+  foot.append(cancel, bin);
+  return foot;
+}
+
+function choosePhoto(key) {
+  photoKey = key;
+  $('picker').hidden = false;
+}
+
+function openViewer(key, name, canEdit = false) {
+  photoKey = key;
+  $('viewerName').textContent = name;
+  $('viewerImg').src = data.photos[key];
+  $('viewerEdit').hidden = !canEdit;
+  delete $('viewerDelete').dataset.sure;
+  $('viewerDelete').textContent = 'מחק תמונה';
+  $('viewer').hidden = false;
+}
+
+// A camera picture is far too big to keep: it is made smaller before it is saved.
+async function shrink(file) {
+  const source = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = source;
+    await img.decode();
+    for (const side of [900, 700, 500]) {
+      const scale = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+      const canvas = el('canvas', { width: Math.round(img.naturalWidth * scale), height: Math.round(img.naturalHeight * scale) });
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      const url = canvas.toDataURL('image/jpeg', 0.7);
+      if (url.length < 700000) return url;
+    }
+    throw new Error('too big');
+  } finally {
+    URL.revokeObjectURL(source);
+  }
+}
+
+async function takePhoto(input) {
+  const file = input.files[0];
+  input.value = '';
+  $('picker').hidden = true;
+  if (!file || !photoKey) return;
+  const key = photoKey;
+  try {
+    store.setPhoto(key, await shrink(file));
+  } catch (e) {
+    console.error(e);
+    toast('לא הצלחתי לקרוא את התמונה');
+    $('toast').classList.add('over'); // above the open window
+  }
 }
 
 // Changes the name of a listed product. Its category, place and star stay.
@@ -114,6 +205,10 @@ function rename(item, typed) {
   justAdded = new Set(justAdded.has(item.key) ? [key] : []);
   if (key !== item.key) store.deleteItems([item.key]);
   store.putItems([{ ...item, key, name }]);
+  if (key !== item.key && data.photos[item.key]) { // the picture goes with the new name
+    store.setPhoto(key, data.photos[item.key]);
+    store.setPhoto(item.key, null);
+  }
   if (data.fixed.some((n) => norm(n) === item.key)) store.setFixed(data.fixed.map((n) => (norm(n) === item.key ? name : n)));
   if (key !== item.key) store.dropProduct(item.key); // the old name leaves the product list
   toast(`השם שונה ל${name}`);
@@ -125,23 +220,12 @@ function removeForGood(item) {
   store.deleteItems([item.key]);
   if (data.fixed.some((n) => norm(n) === item.key)) store.setFixed(data.fixed.filter((n) => norm(n) !== item.key));
   store.dropProduct(item.key);
+  if (data.photos[item.key]) store.setPhoto(item.key, null);
   toast(`${item.name} הוסר לצמיתות`);
 }
 
-// The first press only asks; the second one removes.
 const TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
-function foreverButton(item) {
-  const b = el('button', { type: 'button', className: 'choice forever', onclick: () => {
-    if (b.dataset.sure) { pending.shift(); removeForGood(item); askCategory(); return; }
-    b.dataset.sure = '1';
-    label.textContent = `להסיר את ${item.name} לצמיתות? לחץ כאן`;
-  } });
-  const label = el('span', { textContent: 'הסר לצמיתות' });
-  b.insertAdjacentHTML('afterbegin', TRASH);
-  b.append(label);
-  return b;
-}
-
+const CAMERA = '<svg class="cam" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 const SAVE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM7 3v5h8V3M7 21v-7h10v7"/></svg>';
 
 // The name box: the star (standing list) on its right, saving the name on its left.
@@ -176,17 +260,27 @@ function toggleStar(item) {
   toast(item.name + (starred ? ' הוסר מהקבועים' : ' נוסף לקבועים'));
 }
 
+// A small camera on a product that has a picture.
+function camera(item) {
+  if (!data.photos[item.key]) return '';
+  const b = el('button', { type: 'button', className: 'camb', ariaLabel: 'תמונה', onclick: () => openViewer(item.key, item.name) });
+  b.innerHTML = CAMERA;
+  return b;
+}
+
 function row(item) {
   const isNew = justAdded.has(item.key) ? ' new' : '';
   if (mode === 'shop') {
     return el('div', { className: 'row shop' + isNew },
       el('button', { type: 'button', className: 'buy', onclick: () => removeItems([item], item.name + ' בעגלה') },
-        el('span', { className: 'circle' }), el('span', { textContent: item.name })));
+        el('span', { className: 'circle' }), el('span', { textContent: item.name })),
+      camera(item));
   }
   const starred = data.fixed.some((n) => norm(n) === item.key);
   return el('div', { className: 'row' + isNew },
     el('button', { type: 'button', className: 'star' + (starred ? ' on' : ''), textContent: '★', ariaLabel: starred ? 'הסרה מהקבועים' : 'הוספה לקבועים', onclick: () => toggleStar(item) }),
     el('button', { type: 'button', className: 'name', textContent: item.name, onclick: () => { pending.unshift({ name: item.name, item }); askCategory(); } }),
+    camera(item),
     el('button', { type: 'button', className: 'x', textContent: '✕', ariaLabel: 'מחיקה', onclick: () => removeItems([item], item.name + ' נמחק') }));
 }
 
@@ -203,6 +297,12 @@ function render() {
   $('addArea').hidden = mode !== 'fill';
   $('finish').hidden = mode !== 'shop';
   if (!$('fixedSheet').hidden) renderFixed();
+  if ($('thumb')) paintThumb($('thumb'));
+  if (!$('viewer').hidden) {
+    const url = data.photos[photoKey];
+    if (url) $('viewerImg').src = url;
+    else $('viewer').hidden = true; // removed on another phone
+  }
 }
 
 const chosenFixed = () => data.fixed.filter((n) => !find(n) && !off.has(n));
@@ -370,6 +470,19 @@ function wire() {
   $('text').oninput = showSuggestions;
   document.querySelectorAll('.mic').forEach((b) => { b.onclick = mic; });
   $('listenStop').onclick = finishRecording;
+  $('takeShot').onclick = () => $('camInput').click();
+  $('takeFile').onclick = () => $('fileInput').click();
+  $('pickCancel').onclick = () => { $('picker').hidden = true; };
+  $('camInput').onchange = () => takePhoto($('camInput'));
+  $('fileInput').onchange = () => takePhoto($('fileInput'));
+  $('viewerClose').onclick = () => { $('viewer').hidden = true; };
+  $('viewerReplace').onclick = () => { $('viewer').hidden = true; choosePhoto(photoKey); };
+  $('viewerDelete').onclick = () => { // the first press only asks
+    const b = $('viewerDelete');
+    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'למחוק? לחץ כאן'; return; }
+    $('viewer').hidden = true;
+    store.setPhoto(photoKey, null);
+  };
   $('openLog').onclick = openLog;
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) return;
