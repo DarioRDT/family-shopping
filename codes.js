@@ -50,12 +50,13 @@ export function codesPage(getStore, toast) {
       getStore().saveCodes(codes);
       total();
     };
-    return el('label', { className: 'sumBox' }, input, el('span', { textContent: '₪' }));
+    return el('label', { className: 'sumBox' }, input);
   }
 
   function render() {
-    $('codeRows').replaceChildren(...[...codes].sort((a, b) => a.code.localeCompare(b.code)).map((c) => {
+    $('codeRows').replaceChildren(...[...codes].sort((a, b) => a.code.localeCompare(b.code)).map((c, i) => {
       return el('div', { className: 'codeRow' },
+        el('span', { className: 'num', dir: 'ltr', textContent: `${i + 1}.` }),
         el('span', { className: 'code', dir: 'ltr', textContent: c.code }),
         sumField(c),
         el('button', { type: 'button', className: 'x', textContent: '✕', ariaLabel: `מחיקת ${c.code}`, onclick: () => remove(c.code) }));

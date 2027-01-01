@@ -175,3 +175,9 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 #codes footer { flex-direction: row; align-items: center; justify-content: space-between; padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
 #codes #codeLink { order: -1; align-self: auto; min-height: 44px; padding: 0 16px; }
 #codes .total { margin-inline-start: auto; gap: 8px; }
+/* low rows, so that at least 12 codes are seen on his phone */
+#codeRows { gap: 5px; }
+.codeRow { min-height: 42px; padding: 3px 10px; }
+.codeRow .num { flex-shrink: 0; min-width: 26px; font-size: 16px; color: #56685F; text-align: right; font-variant-numeric: tabular-nums; }
+.codeRow .code { font-size: 22px; }
+.codeRow .sum { height: 34px; }
