@@ -204,3 +204,7 @@ header { background: #0B6B4C; color: #fff; padding: calc(16px + env(safe-area-in
 .eye.on svg circle { fill: #0B6B4C; stroke: #fff; }
 /* the code is pressed like the eye: the whole height of its row answers */
 .codeRow .code { cursor: pointer; align-self: stretch; display: flex; align-items: center; justify-content: flex-end; }
+/* the count follows the title on its line; the log is an icon like the codes button */
+.title .name-count { display: flex; align-items: baseline; gap: 8px; }
+#openLog { width: 40px; height: 36px; min-height: 36px; padding: 0; border: 0; background: #fff; display: flex; align-items: center; justify-content: center; }
+#openLog svg { width: 26px; height: 26px; fill: none; stroke: #0B6B4C; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
