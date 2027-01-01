@@ -31,6 +31,18 @@ export function codesPage(getStore, toast) {
     render();
   };
 
+  // A code just added wears a green frame for ten seconds, and is scrolled into sight.
+  let added = '';
+  let addedTimer;
+  function mark(code) {
+    clearTimeout(addedTimer);
+    added = code;
+    addedTimer = setTimeout(() => {
+      added = '';
+      document.querySelector('.codeRow.new')?.classList.remove('new'); // no redraw: a box may be open
+    }, 10000);
+  }
+
   function remove(code) {
     const before = codes;
     const number = codes.map((c) => c.code).sort((a, b) => a.localeCompare(b)).indexOf(code) + 1; // as on its row
@@ -76,7 +88,7 @@ export function codesPage(getStore, toast) {
 
   function render() {
     $('codeRows').replaceChildren(...[...codes].sort((a, b) => a.code.localeCompare(b.code)).map((c, i) => {
-      return el('div', { className: 'codeRow' },
+      return el('div', { className: c.code === added ? 'codeRow new' : 'codeRow' },
         el('span', { className: 'num', dir: 'ltr', textContent: `${i + 1}.` }),
         ...codeCells(c.code),
         sumField(c),
@@ -97,6 +109,7 @@ export function codesPage(getStore, toast) {
     link = '';
     loaded = false;
     shown = new Set();
+    added = '';
     $('codes').hidden = true;
   }
 
@@ -120,7 +133,9 @@ export function codesPage(getStore, toast) {
     if (code.length !== 14) return toast('קוד הוא 13 ספרות');
     if (codes.some((c) => c.code === code)) return toast('הקוד כבר ברשימה');
     $('codeText').value = '';
+    mark(code);
     save(codes.concat({ code, sum: START }));
+    document.querySelector('.codeRow.new')?.scrollIntoView({ block: 'nearest' });
   };
   return { close };
 }
